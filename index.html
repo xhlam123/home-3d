@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta property="og:title" content="4-Room HDB — Interactive 3D Home Tour" />
+  <meta property="og:description" content="Explore a Singapore 4-Room HDB unit in interactive 3D. Walk through every room, tap doors, cabinets, curtains, blinds, and view the floorplan." />
+  <title>4-Room HDB — 3D Home Tour</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/"
+      }
+    }
+  </script>
+</head>
+<body class="view-only">
+  <!-- Loading Splash -->
+  <div id="loading-overlay">
+    <div class="loading-card">
+      <div class="loading-badge">SINGAPORE 4-ROOM HDB · INTERACTIVE 3D TOUR</div>
+      <h1>4-Room HDB 3D</h1>
+      <p id="loading-status">Loading 3D home &amp; finishes…</p>
+      <div class="progress-track">
+        <div id="loading-bar" class="progress-fill"></div>
+      </div>
+      <div id="loading-detail" class="loading-detail">12,555 × 9,150 mm · View-Only Edition</div>
+    </div>
+  </div>
+
+  <!-- WebGL Canvas + CSS2D Label Layer -->
+  <div id="viewport"></div>
+  <div id="label-layer"></div>
+
+  <!-- Top Bar: Brand, Mode Switcher, View-Only Quick Toggles -->
+  <header class="hud-top">
+    <div class="brand-pill">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-title">4-Room HDB <span class="view-badge">View-Only</span></div>
+        <div class="brand-sub" id="hud-room-status">Whole Unit · 12,555 × 9,150 mm</div>
+      </div>
+    </div>
+
+    <div class="mode-group" role="group" aria-label="Navigation Mode">
+      <button class="mode-btn active" data-mode="orbit" title="Orbit / Dollhouse Mode">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/><path d="M12 3v18"/></svg>
+        <span>Orbit</span>
+      </button>
+      <button class="mode-btn" data-mode="walk" title="Walk Inside Rooms">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M9 20l2-6 3 2v4m-5-9l3-2 4 2"/></svg>
+        <span>Walk</span>
+      </button>
+      <button class="mode-btn" data-mode="plan" title="2D Top-Down Floorplan">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 12h10M13 3v18M13 15h8"/></svg>
+        <span>2D Plan</span>
+      </button>
+    </div>
+
+    <div class="tool-group">
+      <button id="btn-ceiling" class="tool-btn" title="Show / Hide Ceiling">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6"/><path d="M4 10h16v2H4z"/><path d="M6 12v7M18 12v7"/></svg>
+        <span>Ceiling</span>
+      </button>
+      <button id="btn-aircon" class="tool-btn" title="Highlight System 4 Air-Con &amp; Trunking">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="8" rx="2"/><path d="M7 12v1M12 12v1M17 12v1M6 16c0 1.5-1 2.5-1 3.5M12 16c0 1.5 0 2.5 0 3.5M18 16c0 1.5 1 2.5 1 3.5"/></svg>
+        <span>Air-Con</span>
+      </button>
+      <button id="btn-dims" class="tool-btn" title="Toggle Official HDB Dimensions">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 4v6M20 4v6M4 17h16M4 14v6M20 14v6"/></svg>
+        <span>Dims</span>
+      </button>
+      <button id="btn-ref-modal" class="tool-btn" title="View Actual HDB Floorplan Sheet">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+        <span>HDB Sheet</span>
+      </button>
+      <button id="btn-theme" class="icon-btn" title="Toggle Light / Dark Backdrop">☀</button>
+      <button id="btn-sidebar-toggle" class="icon-btn" title="Rooms &amp; Display Settings">☰</button>
+    </div>
+  </header>
+
+  <!-- Active Mode Banner (Air-Con Highlight) -->
+  <div id="tool-banner" class="tool-banner hidden">
+    <span id="tool-banner-text"></span>
+    <button id="tool-banner-close" class="banner-close" title="Close">✕</button>
+  </div>
+
+  <!-- Interactive Tap Toast Notification -->
+  <div id="tap-toast" class="tap-toast hidden"></div>
+
+  <!-- Left Collapsible Sidebar (View-Only: Rooms + View Settings) -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-tabs">
+      <button class="stab active" data-tab="rooms">Rooms</button>
+      <button class="stab" data-tab="view">View</button>
+    </div>
+
+    <!-- TAB 1: Rooms & Official Dimensions -->
+    <section class="tab-panel active" id="tab-rooms">
+      <div class="section-label">Quick Room Teleport</div>
+      <div id="room-grid" class="room-grid"></div>
+
+      <div class="section-label" style="margin-top:14px;">Official HDB Unit Summary</div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-k">Floorplan Span</div>
+          <div class="stat-v" id="stat-span">12,555 × 9,150 mm</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-k">Ceiling Height</div>
+          <div class="stat-v" id="stat-ceil">2,600 mm</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-k">Est. Floor Area</div>
+          <div class="stat-v">~93 sqm (1,001 sqft)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-k">Corridor Width</div>
+          <div class="stat-v" id="stat-corridor">1,100 mm</div>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:14px;">Room Dimensions (Actual Floorplan)</div>
+      <div id="room-dims-table" class="dims-table"></div>
+    </section>
+
+    <!-- TAB 2: View & Display Options -->
+    <section class="tab-panel" id="tab-view">
+      <div class="control-block">
+        <div class="control-head">
+          <span>Measurement Units</span>
+        </div>
+        <div class="unit-switch unit-switch-full">
+          <button class="unit-btn active" data-unit="mm">mm</button>
+          <button class="unit-btn" data-unit="cm">cm</button>
+          <button class="unit-btn" data-unit="m">m</button>
+          <button class="unit-btn" data-unit="ft">ft</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-head">
+          <span>Wall Cutaway Height</span>
+          <strong id="val-cutaway">Full (2,600 mm)</strong>
+        </div>
+        <input id="slider-cutaway" type="range" min="600" max="2750" step="25" value="2750" />
+        <div class="quick-chips">
+          <button class="chip" data-cut="2750">Full</button>
+          <button class="chip" data-cut="2100">Doorway</button>
+          <button class="chip" data-cut="1400">Waist</button>
+          <button class="chip" data-cut="900">Low Plan</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-head">
+          <span>Walkthrough Eye Height</span>
+          <strong id="val-eye">1,650 mm</strong>
+        </div>
+        <input id="slider-eye" type="range" min="850" max="2100" step="25" value="1650" />
+        <div class="quick-chips">
+          <button class="chip eye-chip" data-eye="1150">Seated</button>
+          <button class="chip eye-chip" data-eye="1650">Standing</button>
+          <button class="chip eye-chip" data-eye="1800">Tall</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-head">
+          <span>Lighting Brightness</span>
+          <strong id="val-exposure">1.02</strong>
+        </div>
+        <input id="slider-exposure" type="range" min="0.6" max="1.6" step="0.05" value="1.02" />
+      </div>
+
+      <div class="toggle-list">
+        <label class="toggle-row"><input id="chk-ceiling" type="checkbox" /><span>HDB Ceiling &amp; Lighting</span></label>
+        <label class="toggle-row"><input id="chk-aircon-focus" type="checkbox" /><span>Highlight Air-Con &amp; Trunking</span></label>
+        <label class="toggle-row"><input id="chk-hdb-dims" type="checkbox" /><span>Official HDB Dimensions</span></label>
+        <label class="toggle-row"><input id="chk-floorplan" type="checkbox" /><span>2D Floorplan Grid Overlay</span></label>
+        <label class="toggle-row"><input id="chk-room-labels" type="checkbox" checked /><span>Room Name Labels</span></label>
+        <label class="toggle-row"><input id="chk-grid" type="checkbox" checked /><span>Architectural Ground Grid</span></label>
+        <label class="toggle-row"><input id="chk-shadows" type="checkbox" checked /><span>Soft Shadows</span></label>
+        <label class="toggle-row"><input id="chk-minimap" type="checkbox" checked /><span>2D Floorplan Mini-Map</span></label>
+      </div>
+
+      <div class="hint-box" style="margin-top:10px;">
+        <strong>How to Explore:</strong><br/>
+        • <strong>Orbit:</strong> Drag to rotate · Pinch / scroll to zoom<br/>
+        • <strong>Walk:</strong> Drag to look around · Hold D-pad (phone) or WASD (PC) to walk<br/>
+        • <strong>Tap anything interactive:</strong> Doors, kitchen cabinets, wardrobes, curtains, blinds, extendable dining table, standing desks &amp; fans!
+      </div>
+    </section>
+  </aside>
+
+  <!-- Touch Walk D-Pad (Shown in Walk Mode on Phones & Tablets) -->
+  <div id="touch-walk-pad" class="touch-walk-pad hidden" aria-label="Walk Controls">
+    <button class="dpad-btn dpad-up" data-dir="fwd" aria-label="Walk Forward">▲</button>
+    <div class="dpad-mid">
+      <button class="dpad-btn dpad-left" data-dir="left" aria-label="Step Left">◀</button>
+      <div class="dpad-center">WALK</div>
+      <button class="dpad-btn dpad-right" data-dir="right" aria-label="Step Right">▶</button>
+    </div>
+    <button class="dpad-btn dpad-down" data-dir="back" aria-label="Walk Backward">▼</button>
+  </div>
+
+  <!-- Bottom Swipeable Room Quick-Jump Carousel (Mobile-First!) -->
+  <nav id="mobile-room-bar" class="mobile-room-bar" aria-label="Quick Room Jump"></nav>
+
+  <!-- Bottom-Left Controls Hint (Desktop) -->
+  <div class="hud-bottom-left">
+    <div id="live-coords" class="coords-pill">Tap any door, cabinet, curtain, or table to interact</div>
+    <div id="walk-help" class="walk-help hidden">
+      <span>Drag to Look</span>
+      <span>WASD / D-Pad to Walk</span>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Interactive 2D Mini-Map -->
+  <div id="minimap-wrap" class="minimap-wrap">
+    <div class="minimap-header">
+      <span>Floorplan Radar</span>
+      <span class="minimap-hint">Tap to jump</span>
+    </div>
+    <canvas id="minimap-canvas" width="236" height="172"></canvas>
+  </div>
+
+  <!-- Actual HDB Floorplan Reference Lightbox Modal -->
+  <div id="ref-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Actual Floorplan — 4-Room HDB</div>
+          <div class="modal-sub">Official unit measurements (12,555 × 9,150 mm) · Pinch or scroll to zoom, drag to pan</div>
+        </div>
+        <div class="modal-actions">
+          <button id="modal-zoom-out" class="icon-btn">−</button>
+          <button id="modal-zoom-reset" class="icon-btn" style="width:auto;padding:0 10px;font-size:12px;">100%</button>
+          <button id="modal-zoom-in" class="icon-btn">+</button>
+          <button id="modal-close" class="icon-btn">✕</button>
+        </div>
+      </div>
+      <div id="modal-img-wrap" class="modal-img-wrap">
+        <img id="modal-img" src="./assets/floorplan.jpeg" alt="Actual 4-Room HDB Floorplan" draggable="false" />
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
