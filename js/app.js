@@ -7,6 +7,7 @@ import { FLOORPLAN_META, ROOMS, OFFICIAL_HDB_DIMENSIONS, detectRoomAt } from './
 import { createMaterialLibrary, createContactShadowTexture } from './materials.js';
 import { buildArchitecture } from './architecture.js';
 import { buildInteractiveMillwork } from './interactiveMillwork.js';
+import { createCircuitManager, buildLegrandSwitches } from './switches.js';
 
 // ============================================================================
 // State & Configuration (View-Only + Handphone-Friendly Edition)
@@ -195,28 +196,38 @@ const fillLight = new THREE.DirectionalLight(0xffe7c9, 0.32);
 fillLight.position.set(-10, 13, 15);
 scene.add(fillLight);
 
-// Layered 3000K Warm Architectural Interior Glows across every room (creates cozy pools of warm light!)
-const addWarmPool = (x, y, z, colorHex, intensity, distance) => {
+// Layered 3000K Warm Architectural Interior Glows across every room (linked to Legrand Wall Switches!)
+const roomLights = {};
+const addWarmPool = (key, x, y, z, colorHex, intensity, distance) => {
   const pl = new THREE.PointLight(colorHex, intensity, distance, 1.65);
   pl.position.set(x, y, z);
   scene.add(pl);
+  if (!roomLights[key]) roomLights[key] = [];
+  roomLights[key].push({ light: pl, baseIntensity: intensity });
   return pl;
 };
-addWarmPool(10.82, 2.30, 3.12, 0xffe0b2, 1.05, 8.5); // Living Room cove & fan glow
-addWarmPool(7.90,  1.86, 5.30, 0xffd79e, 1.25, 7.5); // Dining sculptural pendant warm pool!
-addWarmPool(7.25,  1.42, 8.10, 0xffd494, 0.95, 5.5); // Kitchen under-cabinet & backsplash task glow!
-addWarmPool(6.25,  1.52, 5.72, 0xffd390, 0.72, 4.8); // Coffee Bar & Bronze Mirror accent glow!
-addWarmPool(10.02, 2.36, 6.35, 0xffdfb0, 0.85, 6.2); // Foyer welcome glow
-addWarmPool(6.70,  2.38, 4.15, 0xffe1b8, 0.65, 6.5); // Corridor downlight wash
-addWarmPool(1.75,  2.26, 1.85, 0xffe0b4, 0.92, 7.5); // Main Bedroom warm ambient
-addWarmPool(4.65,  2.30, 1.85, 0xffe2ba, 0.75, 6.5); // Bedroom 2 warm ambient
-addWarmPool(7.55,  2.30, 1.85, 0xffe2ba, 0.78, 6.5); // Bedroom 3 study/guest ambient
-addWarmPool(2.45,  2.20, 5.75, 0xffe0b0, 0.92, 5.5); // Bath 1 backlit acrylic ceiling & spa glow!
-addWarmPool(4.55,  2.20, 5.75, 0xffe0b0, 0.92, 5.5); // Bath 2 backlit acrylic ceiling & spa glow!
-
-// Warm luxury interior wardrobe glow lights shining softly through tinted Master Wardrobe glass!
-addWarmPool(0.92, 1.75, 3.06, 0xffc675, 0.95, 3.2);
-addWarmPool(1.25, 1.75, 4.35, 0xffc675, 1.05, 3.6);
+addWarmPool('living_fan_light',   10.82, 2.30, 3.12, 0xffe0b2, 1.05, 8.5);
+addWarmPool('living_cove',        11.65, 2.48, 2.35, 0xffd596, 0.72, 4.8);
+addWarmPool('living_cove',        11.88, 2.48, 4.05, 0xffd596, 0.65, 4.6);
+addWarmPool('dining_light',        7.90, 1.86, 5.30, 0xffd79e, 1.25, 7.5);
+addWarmPool('kitchen_backsplash',  6.25, 1.38, 8.66, 0xffd288, 0.85, 3.2);
+addWarmPool('kitchen_backsplash',  7.52, 1.48, 8.66, 0xffd288, 0.88, 3.4);
+addWarmPool('kitchen_backsplash',  8.35, 1.38, 8.66, 0xffd288, 0.72, 3.0);
+addWarmPool('kitchen_track',       7.10, 2.35, 7.82, 0xffe0b2, 0.75, 5.2);
+addWarmPool('yard_light',          4.95, 2.35, 7.78, 0xffe2ba, 0.55, 4.2);
+addWarmPool('coffee_lights',       6.25, 1.52, 5.72, 0xffd390, 0.72, 4.8);
+addWarmPool('foyer_lights',       10.02, 2.36, 6.35, 0xffdfb0, 0.85, 6.2);
+addWarmPool('corridor_lights',     6.70, 2.38, 4.15, 0xffe1b8, 0.65, 6.5);
+addWarmPool('shelter_light',      11.78, 2.35, 6.42, 0xffe8c8, 0.68, 4.2);
+addWarmPool('mbr_fan_light',       1.75, 2.26, 1.85, 0xffe0b4, 0.92, 7.5);
+addWarmPool('mbr_aisle_lights',    2.85, 2.26, 3.85, 0xffe0b4, 0.55, 4.2);
+addWarmPool('bed2_fan_light',      4.65, 2.30, 1.85, 0xffe2ba, 0.75, 6.5);
+addWarmPool('bed3_fan_light',      7.55, 2.30, 1.85, 0xffe2ba, 0.78, 6.5);
+addWarmPool('bed3_desk_lights',    7.65, 2.25, 0.92, 0xffe4bc, 0.50, 3.5);
+addWarmPool('bath1_lights',        2.45, 2.20, 5.75, 0xffe0b0, 0.92, 5.5);
+addWarmPool('bath2_lights',        4.55, 2.20, 5.75, 0xffe0b0, 0.92, 5.5);
+addWarmPool('mbr_wardrobe_lights', 0.92, 1.75, 3.06, 0xffc675, 0.95, 3.2);
+addWarmPool('mbr_wardrobe_lights', 1.25, 1.75, 4.35, 0xffc675, 1.05, 3.6);
 
 // Controls
 const controls = new OrbitControls(perspCamera, renderer.domElement);
@@ -528,6 +539,8 @@ scene.add(modelRoot);
 let raycastMeshes = [];
 let ceilingEntry = null;
 let airconCtrl = null;
+let circuitMgr = null;
+let switchSys = null;
 const airconLabelsGroup = new THREE.Group();
 airconLabelsGroup.visible = false;
 scene.add(airconLabelsGroup);
@@ -542,8 +555,14 @@ async function initHouseModel() {
     barEl.style.width = '15%';
 
     const mats = createMaterialLibrary(cutPlane);
-    const arch = buildArchitecture(mats);
-    const millwork = buildInteractiveMillwork(mats);
+    circuitMgr = createCircuitManager(mats);
+    Object.entries(roomLights).forEach(([cid, list]) => {
+      list.forEach(({ light, baseIntensity }) => circuitMgr.registerPointLight(cid, light, baseIntensity));
+    });
+    const arch = buildArchitecture(mats, circuitMgr);
+    const millwork = buildInteractiveMillwork(mats, circuitMgr);
+    switchSys = buildLegrandSwitches(mats, circuitMgr);
+    scene.add(switchSys.highlightGroup);
     state.doors = [...arch.doors, ...millwork.doors];
     state.doors.forEach((d) => state.doorById.set(d.id, d));
 
@@ -614,6 +633,14 @@ async function initHouseModel() {
       }
     }
     millwork.entries.forEach((m) => registerEntry({ ...m, isArch: true, keepWorldOrigin: true }));
+    registerEntry({
+      name: 'Legrand Switches & 20A Water Heater Switches',
+      category: 'Lighting',
+      room: 'Whole Unit',
+      group: switchSys.group,
+      isArch: true,
+      keepWorldOrigin: true,
+    });
     syncCeilingVisibility();
 
     statusEl.textContent = 'Loading your exact furniture, kitchen & wardrobe models…';
@@ -708,6 +735,18 @@ async function initHouseModel() {
         group: node,
         isArch: false,
       });
+      if (circuitMgr && (meta.name === 'Bath 1 Rain Shower Set' || meta.name === 'Bath 2 Rain Shower Set')) {
+        const hCid = meta.name === 'Bath 1 Rain Shower Set' ? 'bath1_heater' : 'bath2_heater';
+        const regObj = state.objectEntries[state.objectEntries.length - 1];
+        const bc = regObj.baseCenter;
+        const bs = regObj.baseSize;
+        const hPos = [bc.x, bc.y + bs.y * 0.24, bc.z];
+        circuitMgr.registerAnchor(hCid, hPos, 0.30, meta.name === 'Bath 1 Rain Shower Set' ? 'Bath 1 Instant Water Heater' : 'Bath 2 Instant Water Heater');
+        const ledDot = new THREE.Mesh(new THREE.SphereGeometry(0.018, 14, 14), mats.heaterPowerLedOn);
+        ledDot.position.set(bc.x + bs.x * 0.32, bc.y + bs.y * 0.24, bc.z);
+        modelRoot.add(ledDot);
+        circuitMgr.registerVisible(hCid, ledDot);
+      }
     });
 
     // Add soft baked ambient-occlusion contact shadows under major furniture & cabinetry (grounds objects in reality!)
@@ -1628,19 +1667,30 @@ window.addEventListener('pointermove', (e) => {
   const now = performance.now();
   if (now - lastHoverTime < 45) return;
   lastHoverTime = now;
-  if (e.target !== renderer.domElement) return;
+  if (e.target !== renderer.domElement) {
+    if (switchSys) switchSys.setHoveredGang(null);
+    return;
+  }
 
   const hit = getSurfaceHit(e.clientX, e.clientY);
+  if (!hit && switchSys) switchSys.setHoveredGang(null);
   if (hit) {
-    const isDoor = hit.object && hit.object.userData.doorId;
+    const swGangId = (hit.object && hit.object.userData.switchGangId) ? hit.object.userData.switchGangId : null;
+    if (switchSys) switchSys.setHoveredGang(swGangId);
+    const swGang = swGangId && switchSys ? switchSys.gangById.get(swGangId) : null;
+    const swCir = swGang && circuitMgr ? circuitMgr.get(swGang.circuitId) : null;
+
+    const isDoor = !swGang && hit.object && hit.object.userData.doorId;
     const doorObj = isDoor ? state.doorById.get(hit.object.userData.doorId) : null;
     const coordsEl = document.getElementById('live-coords');
     if (coordsEl) {
-      coordsEl.textContent = doorObj
-        ? `${doorObj.name} · ${doorObj.hint || 'Click to interact'}`
-        : `${detectRoomAt(hit.point.x, hit.point.z)} · Tap any door, cabinet, curtain, or table to interact`;
+      coordsEl.textContent = swGang && swCir
+        ? `Legrand ${swGang.stationName} · Gang ${swGang.gangIndex}/${swGang.gangTotal}: ${swGang.label} (${swCir.isOn ? 'ON' : 'OFF'}) — Click to toggle`
+        : doorObj
+          ? `${doorObj.name} · ${doorObj.hint || 'Click to interact'}`
+          : `${detectRoomAt(hit.point.x, hit.point.z)} · Tap any switch, door, cabinet, curtain, or table to interact`;
     }
-    renderer.domElement.style.cursor = isDoor ? 'pointer' : 'default';
+    renderer.domElement.style.cursor = (swGang || isDoor) ? 'pointer' : 'default';
   }
 });
 
@@ -1659,7 +1709,20 @@ window.addEventListener('pointerup', (e) => {
   const hit = getSurfaceHit(e.clientX, e.clientY);
   if (!hit) return;
 
-  // Tap any interactive door, cabinet, wardrobe, curtain, blind, dining table, desk, or fan!
+  // Tap any individual Legrand switch gang to toggle its specific light(s), fan, or water heater!
+  if (hit.object && hit.object.userData.switchGangId && switchSys && circuitMgr) {
+    const gang = switchSys.gangById.get(hit.object.userData.switchGangId);
+    if (gang) {
+      const cir = circuitMgr.toggle(gang.circuitId);
+      switchSys.refreshHoverLabels();
+      if (cir) {
+        showTapToast(`${gang.label} — ${cir.isOn ? 'ON' : 'OFF'}`);
+      }
+      return;
+    }
+  }
+
+  // Tap any interactive door, cabinet, wardrobe, curtain, blind, dining table, or desk!
   if (hit.object && hit.object.userData.doorId) {
     const door = state.doorById.get(hit.object.userData.doorId);
     if (door) {
@@ -1984,6 +2047,9 @@ function animate() {
       }
     }
   }
+
+  if (circuitMgr) circuitMgr.update(dt);
+  if (switchSys) switchSys.updateHighlights(dt);
 
   // Smooth Camera Fly-To Animation
   if (state.camAnim) {

@@ -17,8 +17,9 @@ This web application is a static, view-only 3D architectural showcase built to v
   - **Walk (First-Person):** Step inside any room at eye level with full HDB ceilings, recessed coves, ceiling fans, and backlit frosted acrylic bathroom box-ups.
   - **2D Plan:** Clean orthographic top-down architectural view.
 - **Interactive Millwork & Fixtures (Tap or Click in 3D):**
-  - **Doors & Windows:** Main gate & door, Master Bedroom & Toilet sliding doors, Service Yard bifold glass door, 2-stage slide-and-swing Service Yard window, and Bathroom windows.
-  - **Kitchen & Dining:** Mocha brown lower/upper cabinets, oven & fridge compartments, peninsula storage, flip-up Service Yard coffee counter, oscillating kitchen/dining corner fan, and an **expandable 4 ↔ 8-seater dining table**.
+  - **Doors & Windows:** Angled-louver mild steel main gate and weathered stone laminate main door with smart digital locks, Master Bedroom & Toilet sliding doors, Service Yard bifold glass door, 2-stage slide-and-swing Service Yard window, and Bathroom windows.
+  - **Lighting, Fans & Legrand Wall Switches:** Interactive 1- to 4-gang matte dark-graphite Legrand switches and dedicated 20A toilet water heater switches throughout the unit—hovering any individual rocker highlights the exact light(s), spinning ceiling/oscillating fan, curvy living cove, kitchen track light, backsplash LED, or water heater it controls, and clicking toggles it on or off.
+  - **Kitchen & Dining:** Mocha brown lower/upper cabinets, oven & fridge compartments, peninsula storage, flip-up Service Yard coffee counter, switch-controlled oscillating kitchen/dining corner fan, and an **expandable 4 ↔ 8-seater dining table**.
   - **Bedrooms & Living:** Master sliding & curved-corner wardrobes, integrated rounded vanity drawer, dual height-adjustable study desks, motorized-style curtains & tiltable blinds, Bomb Shelter concealed door & illuminated glass display niches, and tilt-out foyer shoe cabinet.
 - **Architectural Overlays:**
   - **Ceiling Toggle:** Switch the full HDB slab, coves, and soffits on or off at any time.

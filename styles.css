@@ -195,6 +195,45 @@ html, body {
 }
 .aircon-3d-label.kind-drain small { color: #6ee7b7; }
 
+/* Legrand Switch Hover Circuit Highlight Badges */
+.switch-hl-label {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: rgba(12, 18, 30, 0.92);
+  border: 1.5px solid #fbbf24;
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.switch-hl-label.sw-hl-fan {
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+.switch-hl-label.sw-hl-heater {
+  border-color: #f97316;
+  color: #ffedd5;
+}
+.switch-hl-label .sw-state {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.switch-hl-label .sw-state.on {
+  background: rgba(16, 185, 129, 0.28);
+  color: #6ee7b7;
+}
+.switch-hl-label .sw-state.off {
+  background: rgba(244, 63, 94, 0.25);
+  color: #fda4af;
+}
+
 kbd {
   display: inline-block;
   font-family: var(--font-mono);

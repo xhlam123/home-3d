@@ -208,9 +208,13 @@ function addFlapDoor(parent, doors, {
 // 3. Complete Interactive L-Shaped Kitchen (Exact SketchUp kuhinja#1/#2/#3)
 // 4. Complete Interactive Master Bedroom Walk-In Smoked-Glass Wardrobe (现代衣柜)
 // ============================================================================
-export function buildInteractiveMillwork(mats) {
+export function buildInteractiveMillwork(mats, circuits = null) {
   const entries = [];
   const doors = [];
+
+  const regEmissive = (cid, mesh, offMat = null) => { if (circuits && cid) circuits.registerEmissive(cid, mesh, offMat); return mesh; };
+  const regVis = (cid, obj) => { if (circuits && cid) circuits.registerVisible(cid, obj); return obj; };
+  const regAnchor = (cid, pos, radius = 0.22, label = null) => { if (circuits && cid) circuits.registerAnchor(cid, pos, radius, label); };
 
   const register = (name, category, room, group) => {
     group.name = name;
@@ -416,8 +420,9 @@ export function buildInteractiveMillwork(mats) {
       g.add(cyl(0.075, 0.075, 0.008, bx, 0.936, bz, chrome, 20));
     }
 
-    // Matching Cohesive Sintered Stone Backsplash (same sintered stone slab as Kitchen Counter & Peninsula!)
+    // Matching Cohesive Sintered Stone Backsplash (same sintered stone slab as Kitchen Counter & Peninsula — rises cleanly to 1.66m under cooker hood!)
     g.add(box(5.73, 0.915, 8.835, 8.90, 1.45, 8.848, mats.sinteredStoneKitchen, false, true));
+    g.add(box(7.26, 1.45, 8.835, 7.88, 1.66, 8.848, mats.sinteredStoneKitchen, false, true));
 
     // --- INTERACTIVE BASE CABINET DOORS & DRAWERS ---
     // 1. Pull-Out Spice & Oil Rack Drawer (X=5.73..6.10)
@@ -521,9 +526,50 @@ export function buildInteractiveMillwork(mats) {
     // Dish-drying rack rods above sink (X=6.07..6.71)
     g.add(box(6.07, 1.62, 8.58, 6.71, 1.635, 8.82, chrome));
     g.add(box(6.07, 1.98, 8.58, 6.71, 1.995, 8.82, chrome));
-    // Warm under-cabinet LED task lighting strip!
-    g.add(box(5.76, 1.44, 8.66, 7.24, 1.452, 8.69, mats.warmLed, false, false));
-    g.add(box(7.90, 1.44, 8.66, 8.86, 1.452, 8.69, mats.warmLed, false, false));
+    // Continuous Warm 3000K Under-Cabinet LED Strip + Downward Grazing Wash onto Sintered Stone Backsplash (Photo Reference!)
+    // Slim recessed aluminium channel + glowing warm LED diffuser across Sink, Prep, Hood, Right & East L-Return!
+    g.add(box(5.75, 1.442, 8.802, 7.25, 1.452, 8.832, mats.matteBlack, false, false));
+    regEmissive('kitchen_backsplash', g.add(box(5.76, 1.438, 8.806, 7.24, 1.448, 8.828, mats.warmLed, false, false)).children.slice(-1)[0]);
+    g.add(box(7.27, 1.652, 8.802, 7.87, 1.662, 8.832, mats.matteBlack, false, false)); // Under-hood recessed LED channel
+    regEmissive('kitchen_backsplash', g.add(box(7.28, 1.648, 8.806, 7.86, 1.658, 8.828, mats.warmLed, false, false)).children.slice(-1)[0]);
+    g.add(box(7.89, 1.442, 8.802, 8.88, 1.452, 8.832, mats.matteBlack, false, false));
+    regEmissive('kitchen_backsplash', g.add(box(7.90, 1.438, 8.806, 8.87, 1.448, 8.828, mats.warmLed, false, false)).children.slice(-1)[0]);
+    regEmissive('kitchen_backsplash', g.add(box(8.855, 1.438, 7.93, 8.878, 1.448, 8.81, mats.warmLed, false, false)).children.slice(-1)[0]);
+
+    // Soft Realistic Warm Downward Grazing Wash Gradient shining across the Kitchen Backsplash (Matches Reference Photo!)
+    const bWashCanvas = document.createElement('canvas');
+    bWashCanvas.width = 64;
+    bWashCanvas.height = 128;
+    const bctx = bWashCanvas.getContext('2d');
+    const bGrad = bctx.createLinearGradient(0, 0, 0, 128);
+    bGrad.addColorStop(0.0, 'rgba(255, 226, 166, 0.78)');
+    bGrad.addColorStop(0.22, 'rgba(255, 210, 138, 0.44)');
+    bGrad.addColorStop(0.58, 'rgba(255, 198, 118, 0.14)');
+    bGrad.addColorStop(1.0, 'rgba(255, 190, 110, 0.0)');
+    bctx.fillStyle = bGrad;
+    bctx.fillRect(0, 0, 64, 128);
+    const bWashTex = new THREE.CanvasTexture(bWashCanvas);
+    bWashTex.colorSpace = THREE.SRGBColorSpace;
+    const bWashMat = new THREE.MeshBasicMaterial({
+      map: bWashTex,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      clippingPlanes: mats.sinteredStoneKitchen.clippingPlanes,
+    });
+    const addBacksplashWash = (x0, x1, yTop, yBot, zPos) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, yTop - yBot), bWashMat);
+      m.position.set((x0 + x1) / 2, (yTop + yBot) / 2, zPos);
+      g.add(m);
+      regVis('kitchen_backsplash', m);
+    };
+    addBacksplashWash(5.75, 7.26, 1.445, 0.925, 8.831); // Left + Sink + Prep backsplash wash
+    addBacksplashWash(7.26, 7.88, 1.652, 0.935, 8.831); // Induction Hob backsplash wash
+    addBacksplashWash(7.88, 8.88, 1.445, 0.925, 8.831); // Right counter backsplash wash
+    regAnchor('kitchen_backsplash', [6.45, 1.38, 8.80], 0.24, 'Kitchen Backsplash LED');
+    regAnchor('kitchen_backsplash', [7.56, 1.54, 8.80], 0.24);
+    regAnchor('kitchen_backsplash', [8.38, 1.38, 8.80], 0.22);
 
     // --- INTERACTIVE UPPER CABINET DOORS (ALL Warm Cashmere-Beige!) ---
     addHingedCabDoor(g, doors, {
@@ -931,6 +977,9 @@ export function buildInteractiveMillwork(mats) {
       const ledBack = buildCloudMirrorLayer(1.03, 1.012, 0.008, mats.warmLed);
       ledBack.castShadow = false;
       mirrorGrp.add(ledBack);
+      regEmissive('mbr_wardrobe_lights', ledBack);
+      regAnchor('mbr_wardrobe_lights', [2.06, 1.15, 4.35], 0.30, 'Master Wardrobe & Cloud Mirror LED');
+      regAnchor('mbr_wardrobe_lights', [0.98, 1.85, 3.06], 0.28);
       // Slim sculptural brushed-brass organic frame
       const brassFrame = buildCloudMirrorLayer(1.02, 1.008, 0.016, brass);
       brassFrame.position.x = 0.004;
@@ -3103,6 +3152,7 @@ export function buildInteractiveMillwork(mats) {
       const halo = buildAsymArchLayer(0.665, 0.925, 0.010, ledMat);
       halo.castShadow = false;
       m1.add(halo);
+      regEmissive('bath1_lights', halo);
       const frame = buildAsymArchLayer(0.652, 0.912, 0.016, black);
       frame.position.x = -0.005;
       m1.add(frame);
@@ -3114,6 +3164,8 @@ export function buildInteractiveMillwork(mats) {
       touchRing.rotation.y = Math.PI / 2;
       touchRing.position.set(-0.025, -0.34, 0);
       m1.add(touchRing);
+      regEmissive('bath1_lights', touchRing);
+      regAnchor('bath1_lights', [3.38, 1.56, 5.21], 0.24);
       g.add(m1);
 
       // Slim Travertine & Matte-Black Vanity Accessory Ledge cleanly above Bath 1 Basin Tap (Y=1.055m > 0.991m tap!)
@@ -3173,6 +3225,7 @@ export function buildInteractiveMillwork(mats) {
       const halo = buildRoundRectLayer(0.706, 0.866, 0.074, 0.010, ledMat);
       halo.castShadow = false;
       m2.add(halo);
+      regEmissive('bath2_lights', halo);
       const frame = buildRoundRectLayer(0.692, 0.852, 0.068, 0.016, black);
       frame.position.z = -0.005;
       m2.add(frame);
@@ -3183,6 +3236,8 @@ export function buildInteractiveMillwork(mats) {
       const touchRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0022, 8, 20), ledMat);
       touchRing2.position.set(0, -0.32, -0.025);
       m2.add(touchRing2);
+      regEmissive('bath2_lights', touchRing2);
+      regAnchor('bath2_lights', [4.966, 1.58, 6.53], 0.24);
       g.add(m2);
     }
 

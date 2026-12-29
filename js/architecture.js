@@ -496,17 +496,183 @@ function buildInteractiveDoor({
       pivot.add(makeBox(lx0, 0.01, lz1 - rail, lx1, height, lz1, mats.matteBlack));
       pivot.add(makeBox(-0.008, rail, lz0 + rail, 0.008, height - rail, lz1 - rail, mats.frostedGlass, false, false));
     }
-  } else if (style === 'gate') {
-    const bar = 0.028;
-    pivot.add(makeBox(lx0, 0.03, lz0, lx1, 0.03 + bar, lz1, mats.matteBlack));
-    pivot.add(makeBox(lx0, height - bar, lz0, lx1, height, lz1, mats.matteBlack));
-    pivot.add(makeBox(lx0, 0.03, lz0, lx0 + bar, height, lz1, mats.matteBlack));
-    pivot.add(makeBox(lx1 - bar, 0.03, lz0, lx1, height, lz1, mats.matteBlack));
-    pivot.add(makeBox(lx0, 0.96, lz0, lx1, 1.00, lz1, mats.matteBlack));
-    const bars = Math.max(3, Math.round(width / 0.11));
-    for (let i = 1; i < bars; i++) {
-      const bx = lx0 + (i / bars) * width;
-      pivot.add(makeBox(bx - 0.009, 0.05, -0.01, bx + 0.009, height - 0.02, 0.01, mats.matteBlack));
+  } else if (style === 'gate_big' || style === 'gate_small') {
+    // Modern Singapore HDB Matte Charcoal-Black Angled-Louver Privacy Mild Steel Gate (Exact match to Photo 1!)
+    const gMat = mats.gateSteel || mats.matteBlack;
+    const gDark = mats.matteBlack;
+    const st = 0.028; // Perimeter rectangular steel tube width
+    const yBot = 0.020;
+
+    // Outer perimeter rectangular steel frame
+    pivot.add(makeBox(lx0, yBot, lz0, lx1, yBot + st, lz1, gMat));
+    pivot.add(makeBox(lx0, height - st, lz0, lx1, height, lz1, gMat));
+    pivot.add(makeBox(lx0, yBot, lz0, lx0 + st, height, lz1, gMat));
+    pivot.add(makeBox(lx1 - st, yBot, lz0, lx1, height, lz1, gMat));
+
+    // 3 Cylindrical mild-steel hinge barrels on the outer jamb edge (X = 0 in pivot local coords!)
+    const hBarrelX = leafDir > 0 ? 0.002 : -0.002;
+    for (const hy of [0.24, 1.05, 1.88]) {
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.095, 12), gMat);
+      barrel.position.set(hBarrelX, hy, 0);
+      pivot.add(barrel);
+    }
+
+    // Helper: add vertical angled privacy louver slats across [xStart..xEnd] and [yStart..yEnd]
+    const addAngledLouvers = (xStart, xEnd, yStart, yEnd) => {
+      const span = xEnd - xStart;
+      const pitch = 0.044;
+      const count = Math.max(2, Math.floor(span / pitch));
+      const actualPitch = span / count;
+      const slatGeo = new THREE.BoxGeometry(0.028, yEnd - yStart, 0.005);
+      for (let i = 0; i < count; i++) {
+        const sx = xStart + (i + 0.5) * actualPitch;
+        const slat = new THREE.Mesh(slatGeo, gMat);
+        slat.position.set(sx, (yStart + yEnd) / 2, 0);
+        slat.rotation.y = THREE.MathUtils.degToRad(36); // Angled vertical privacy louver blade!
+        slat.castShadow = true;
+        slat.receiveShadow = true;
+        pivot.add(slat);
+      }
+    };
+
+    if (style === 'gate_small') {
+      // SMALL LEAF (Exact match to Photo 1 left leaf):
+      // - Top solid steel header plate (Y = 1.90..height)
+      // - Upper angled louvers (Y = 1.38..1.90)
+      // - Twin stacked middle solid steel box panels (Y = 1.15..1.38 & Y = 0.90..1.13)
+      // - Lower angled louvers (Y = 0.048..0.90)
+      pivot.add(makeBox(lx0 + st, 1.90, -0.007, lx1 - st, height - st, 0.007, gMat));
+      pivot.add(makeBox(lx0 + st, 1.885, lz0, lx1 - st, 1.910, lz1, gMat));
+      addAngledLouvers(lx0 + st + 0.006, lx1 - st - 0.006, 1.385, 1.885);
+
+      // Middle twin solid steel rectangular box plates with crisp framing rails
+      pivot.add(makeBox(lx0 + st, 1.365, lz0, lx1 - st, 1.388, lz1, gMat));
+      pivot.add(makeBox(lx0 + st, 1.132, lz0, lx1 - st, 1.155, lz1, gMat));
+      pivot.add(makeBox(lx0 + st, 0.895, lz0, lx1 - st, 0.918, lz1, gMat));
+      // Solid recessed plates inside upper & lower middle boxes
+      pivot.add(makeBox(lx0 + st, 1.155, -0.008, lx1 - st, 1.365, 0.008, gMat));
+      pivot.add(makeBox(lx0 + st, 0.918, -0.008, lx1 - st, 1.132, 0.008, gMat));
+      // Crisp inner reveal borders on both boxes
+      pivot.add(makeBox(lx0 + st + 0.012, 1.168, -0.011, lx1 - st - 0.012, 1.352, 0.011, gDark, false, false));
+      pivot.add(makeBox(lx0 + st + 0.018, 1.174, -0.012, lx1 - st - 0.018, 1.346, 0.012, gMat, false, false));
+      pivot.add(makeBox(lx0 + st + 0.012, 0.930, -0.011, lx1 - st - 0.012, 1.120, 0.011, gDark, false, false));
+      pivot.add(makeBox(lx0 + st + 0.018, 0.936, -0.012, lx1 - st - 0.018, 1.114, 0.012, gMat, false, false));
+
+      addAngledLouvers(lx0 + st + 0.006, lx1 - st - 0.006, yBot + st, 0.895);
+    } else {
+      // BIG LEAF (Exact match to Photo 1 right leaf + Sleek Digital Gate Lock!):
+      // - Upper angled vertical privacy louvers (Y = 1.18..height-st)
+      // - Horizontal solid steel privacy lock-band plate (Y = 0.895..1.18) with recessed trim frame
+      // - Lower angled vertical privacy louvers (Y = yBot+st..0.895)
+      addAngledLouvers(lx0 + st + 0.006, lx1 - st - 0.006, 1.182, height - st);
+
+      // Horizontal lock-band bounding rails & full-width solid steel privacy plate
+      pivot.add(makeBox(lx0 + st, 1.160, lz0, lx1 - st, 1.184, lz1, gMat));
+      pivot.add(makeBox(lx0 + st, 0.895, lz0, lx1 - st, 0.919, lz1, gMat));
+      pivot.add(makeBox(lx0 + st, 0.919, -0.008, lx1 - st, 1.160, 0.008, gMat));
+      // Signature inset rectangular panel trim to the right of the lock (matches Photo 1!)
+      const insetX0 = lx0 + 0.115;
+      const insetX1 = lx1 - st - 0.014;
+      pivot.add(makeBox(insetX0, 0.932, -0.012, insetX1, 1.147, 0.012, gDark, false, false));
+      pivot.add(makeBox(insetX0 + 0.008, 0.940, -0.013, insetX1 - 0.008, 1.139, 0.013, gMat, false, false));
+
+      addAngledLouvers(lx0 + st + 0.006, lx1 - st - 0.006, yBot + st, 0.895);
+
+      // Matching Rim Digital Gate Lock mounted cleanly on the solid lock-band plate (exterior +Z & interior -Z!)
+      const lockX = lx0 + 0.072;
+      const lockY0 = 0.928, lockY1 = 1.152;
+      const bodyMat = mats.digitalLockGunmetal || mats.matteBlack;
+      const keyMat = mats.digitalLockKeypad || mats.matteBlack;
+      // Exterior (+Z) sleek backlit digital gate lock housing
+      pivot.add(makeBox(lockX - 0.032, lockY0, 0.008, lockX + 0.032, lockY1, 0.030, bodyMat));
+      pivot.add(makeBox(lockX - 0.026, lockY0 + 0.012, 0.029, lockX + 0.026, lockY1 - 0.012, 0.033, keyMat, false, false));
+      // Compact horizontal matte-black lever handle on exterior & interior
+      pivot.add(makeBox(lockX - 0.012, 1.028, 0.030, lockX + 0.012, 1.052, 0.062, bodyMat));
+      pivot.add(makeBox(lockX - 0.012, 1.032, 0.052, lockX + 0.105, 1.048, 0.064, bodyMat));
+      // Interior (-Z) matching rim digital gate lock receiver + thumb-turn lever
+      pivot.add(makeBox(lockX - 0.034, lockY0, -0.036, lockX + 0.034, lockY1, -0.008, bodyMat));
+      pivot.add(makeBox(lockX - 0.024, lockY0 + 0.020, -0.039, lockX + 0.024, lockY1 - 0.020, -0.035, gDark, false, false));
+      pivot.add(makeBox(lockX - 0.012, 1.028, -0.064, lockX + 0.012, 1.052, -0.036, bodyMat));
+      pivot.add(makeBox(lockX - 0.012, 1.032, -0.066, lockX + 0.105, 1.048, -0.054, bodyMat));
+    }
+  } else if (style === 'main_stone_big' || style === 'main_stone_small') {
+    // Weathered Grey Concrete / Stone Laminate Main Door (Exact match to Photo 2!) + Flagship Push-Pull Digital Lock!
+    const sMat = mats.mainDoorStone || doorMat;
+    const grooveMat = mats.matteBlack;
+    const y0 = 0.006;
+    const doorH = height - y0;
+
+    // Solid-core fire-rated laminate door leaf
+    pivot.add(makeBox(lx0, y0, lz0, lx1, height, lz1, sMat));
+    // Crisp matte-black architectural edge banding along vertical meeting stile (creates the sharp vertical split line!)
+    if (style === 'main_stone_big') {
+      pivot.add(makeBox(lx0 - 0.002, y0, lz0 - 0.001, lx0 + 0.006, height, lz1 + 0.001, grooveMat, false, false));
+    } else {
+      pivot.add(makeBox(lx1 - 0.006, y0, lz0 - 0.001, lx1 + 0.002, height, lz1 + 0.001, grooveMat, false, false));
+    }
+
+    if (style === 'main_stone_big') {
+      // Exact 4 Geometric Matte-Black Diagonal Groove Inlays from Photo 2 (on BOTH interior -Z & exterior +Z faces!)
+      // Local big leaf spans x in [-width .. 0]. Viewed from Foyer looking South (+Z):
+      // u = 0 is LEFT (hinge x = 0), u = 1 is RIGHT (meeting split x = -width); v in [0..1] bottom-to-top!
+      const addDiagonalGroove = (u0, v0, u1, v1) => {
+        const xA = -u0 * width, yA = y0 + v0 * doorH;
+        const xB = -u1 * width, yB = y0 + v1 * doorH;
+        const dx = xB - xA, dy = yB - yA;
+        const len = Math.hypot(dx, dy);
+        const ang = Math.atan2(dy, dx);
+        const mx = (xA + xB) / 2, my = (yA + yB) / 2;
+        const gGeo = new THREE.BoxGeometry(len, 0.007, 0.003);
+        for (const zFace of [lz0 - 0.0012, lz1 + 0.0012]) {
+          const strip = new THREE.Mesh(gGeo, grooveMat);
+          strip.position.set(mx, my, zFace);
+          strip.rotation.z = ang;
+          pivot.add(strip);
+        }
+      };
+      // 1. Primary long diagonal from mid-left (u=0, v=0.38) up-right to upper-right split (u=1, v=0.83)
+      addDiagonalGroove(0.00, 0.38, 1.00, 0.83);
+      // 2. Upper-left diagonal from top edge (u=0.22, v=1.00) down-right into primary diagonal (u=0.77, v=0.726)
+      addDiagonalGroove(0.22, 1.00, 0.77, 0.726);
+      // 3. Mid-lower diagonal branching off primary diagonal (u=0.16, v=0.452) down-right to lower-right split (u=1.0, v=0.16)
+      addDiagonalGroove(0.16, 0.452, 1.00, 0.16);
+      // 4. Bottom-left diagonal from left edge (u=0.00, v=0.18) down-right to bottom edge (u=0.72, v=0.00)
+      addDiagonalGroove(0.00, 0.18, 0.72, 0.00);
+
+      // Flagship Push-Pull Smart Digital Door Lock (Exact match to Photo 2 — sleek vertical matte-black & gunmetal!)
+      const dlX = lx0 + 0.092; // Positioned neatly beside the vertical big/small leaf meeting line
+      const dlY0 = 0.915, dlY1 = 1.295; // 380 mm tall modern push-pull mortise digital lock
+      const dlW = 0.076;
+      const bodyMat = mats.digitalLockGunmetal || mats.matteBlack;
+      const keyMat = mats.digitalLockKeypad || mats.matteBlack;
+
+      const buildPushPullUnit = (zDir) => {
+        const zBase = zDir > 0 ? lz1 : lz0;
+        const zOut = (d) => zBase + zDir * d;
+        const zMin = (a, b) => Math.min(zOut(a), zOut(b));
+        const zMax = (a, b) => Math.max(zOut(a), zOut(b));
+
+        // Sculpted main dark gunmetal backplate housing (76mm W x 380mm H x 22mm D)
+        pivot.add(makeBox(dlX - dlW / 2, dlY0, zMin(0, 0.022), dlX + dlW / 2, dlY1, zMax(0, 0.022), bodyMat));
+        // Sleek chamfered top & bottom accent caps
+        pivot.add(makeBox(dlX - dlW / 2 + 0.004, dlY1 - 0.024, zMin(0.018, 0.030), dlX + dlW / 2 - 0.004, dlY1 + 0.004, zMax(0.018, 0.030), grooveMat));
+        pivot.add(makeBox(dlX - dlW / 2 + 0.004, dlY0 - 0.004, zMin(0.018, 0.030), dlX + dlW / 2 - 0.004, dlY0 + 0.022, zMax(0.018, 0.030), grooveMat));
+        // Glossy upper backlit touch keypad & fingerprint panel (Y = 1.105..1.272)
+        pivot.add(makeBox(dlX - 0.031, 1.105, zMin(0.021, 0.026), dlX + 0.031, 1.272, zMax(0.021, 0.026), keyMat, false, false));
+        // Integrated lower vertical Push-Pull ergonomic handle bar (standing proud with real finger recess!)
+        pivot.add(makeBox(dlX - 0.024, 0.942, zMin(0.020, 0.056), dlX + 0.024, 0.956, zMax(0.020, 0.056), bodyMat)); // Bottom neck
+        pivot.add(makeBox(dlX - 0.024, 1.076, zMin(0.020, 0.056), dlX + 0.024, 1.090, zMax(0.020, 0.056), bodyMat)); // Top neck
+        pivot.add(makeBox(dlX - 0.028, 0.938, zMin(0.044, 0.060), dlX + 0.028, 1.094, zMax(0.044, 0.060), bodyMat)); // Vertical pull grip
+        pivot.add(makeBox(dlX - 0.021, 0.950, zMin(0.059, 0.062), dlX + 0.021, 1.082, zMax(0.059, 0.062), grooveMat, false, false)); // Matte center grip inlay
+        // Small brushed metallic emergency mechanical key cylinder detail just under bottom cap
+        const keyCap = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.010, 12), mats.brushedSteel);
+        keyCap.rotation.x = Math.PI / 2;
+        keyCap.position.set(dlX, dlY0 - 0.024, zOut(0.004));
+        pivot.add(keyCap);
+      };
+
+      buildPushPullUnit(-1); // Interior Foyer face (-Z)
+      buildPushPullUnit(1);  // Exterior Corridor face (+Z)
     }
   } else if (style === 'shelter_concealed') {
     // Seamless Modern Luxury Smooth Cashmere-Greige Concealed Door (ZERO fluted panels!)
@@ -625,9 +791,13 @@ function makeQuarterCylinder(cx, cz, radius, y0, y1, mat, segments = 20) {
 // + Bomb Shelter Carpentry & Interactive Concealed Door
 // Aligned to the SINGLE MILLIMETER with every furniture item in the SketchUp layout!
 // ============================================================================
-export function buildArchitecture(mats) {
+export function buildArchitecture(mats, circuits = null) {
   const entries = [];
   const doors = [];
+
+  const regEmissive = (cid, mesh, offMat = null) => { if (circuits && cid) circuits.registerEmissive(cid, mesh, offMat); return mesh; };
+  const regVis = (cid, obj) => { if (circuits && cid) circuits.registerVisible(cid, obj); return obj; };
+  const regAnchor = (cid, pos, radius = 0.24, label = null) => { if (circuits && cid) circuits.registerAnchor(cid, pos, radius, label); };
 
   const register = (name, category, room, group, isArch = true) => {
     group.name = name;
@@ -1121,31 +1291,31 @@ export function buildArchitecture(mats) {
       doorMat: mats.oakWood, frameMat: mats.carpentryCharcoal, handleMat: mats.matteBlack,
       style: 'shelter_concealed',
     },
-    // Shared Main Entrance Frame (X = 9.402..10.656, 1,254 mm opening) + Interactive BIG + SMALL Doors & BIG + SMALL Gates!
-    // Big Leaf (East side, 858 mm) + Small Leaf (West side, 318 mm) — Warm Cream-Greige Main Door (matches reference photo!)
+    // Shared Main Entrance Frame (X = 9.402..10.656, 1,254 mm opening) + Interactive BIG + SMALL Stone Doors & Angled-Louver Metal Gates!
+    // Big Leaf (East side, 858 mm) + Small Leaf (West side, 318 mm) — Weathered Stone Laminate + Push-Pull Digital Locks!
     {
-      id: 'door_main_big', name: 'Main Entrance Door (Big Leaf)', room: 'Foyer / Entrance',
-      hingeX: 10.618, hingeZ: 7.62, width: 0.858, height: 2.12, thickness: 0.052,
+      id: 'door_main_big', name: 'Main Stone Door (Big Leaf · Digital Lock)', room: 'Foyer / Entrance',
+      hingeX: 10.618, hingeZ: 7.62, width: 0.858, height: 2.12, thickness: 0.050,
       axis: 'x', leafDir: -1, openAngleDeg: -85, initiallyOpen: false,
-      doorMat: mats.carpentryTaupe, frameMat: mats.carpentryGreige, handleMat: mats.matteBlack, style: 'timber', skipFrame: true,
+      doorMat: mats.mainDoorStone, frameMat: mats.matteBlack, handleMat: mats.matteBlack, style: 'main_stone_big', skipFrame: true,
     },
     {
-      id: 'door_main_small', name: 'Main Entrance Door (Small Leaf)', room: 'Foyer / Entrance',
-      hingeX: 9.440, hingeZ: 7.62, width: 0.318, height: 2.12, thickness: 0.052,
+      id: 'door_main_small', name: 'Main Stone Door (Small Leaf)', room: 'Foyer / Entrance',
+      hingeX: 9.440, hingeZ: 7.62, width: 0.318, height: 2.12, thickness: 0.050,
       axis: 'x', leafDir: 1, openAngleDeg: 85, initiallyOpen: false,
-      doorMat: mats.carpentryTaupe, frameMat: mats.carpentryGreige, handleMat: mats.matteBlack, style: 'timber', skipFrame: true,
+      doorMat: mats.mainDoorStone, frameMat: mats.matteBlack, handleMat: mats.matteBlack, style: 'main_stone_small', skipFrame: true,
     },
     {
-      id: 'door_gate_big', name: 'Main Security Gate (Big Leaf)', room: 'Foyer / Entrance',
-      hingeX: 10.618, hingeZ: 7.88, width: 0.858, height: 2.10, thickness: 0.032,
+      id: 'door_gate_big', name: 'Main Metal Gate (Big Leaf · Digital Lock)', room: 'Foyer / Entrance',
+      hingeX: 10.618, hingeZ: 7.88, width: 0.858, height: 2.10, thickness: 0.036,
       axis: 'x', leafDir: -1, openAngleDeg: 88, initiallyOpen: false,
-      doorMat: mats.matteBlack, frameMat: mats.matteBlack, handleMat: mats.matteBlack, style: 'gate', skipFrame: true,
+      doorMat: mats.gateSteel, frameMat: mats.gateSteel, handleMat: mats.matteBlack, style: 'gate_big', skipFrame: true,
     },
     {
-      id: 'door_gate_small', name: 'Main Security Gate (Small Leaf)', room: 'Foyer / Entrance',
-      hingeX: 9.440, hingeZ: 7.88, width: 0.318, height: 2.10, thickness: 0.032,
+      id: 'door_gate_small', name: 'Main Metal Gate (Small Leaf)', room: 'Foyer / Entrance',
+      hingeX: 9.440, hingeZ: 7.88, width: 0.318, height: 2.10, thickness: 0.036,
       axis: 'x', leafDir: 1, openAngleDeg: -88, initiallyOpen: false,
-      doorMat: mats.matteBlack, frameMat: mats.matteBlack, handleMat: mats.matteBlack, style: 'gate', skipFrame: true,
+      doorMat: mats.gateSteel, frameMat: mats.gateSteel, handleMat: mats.matteBlack, style: 'gate_small', skipFrame: true,
     },
     // Master Bedroom Door positioned at the jutted-out corridor wall (X = 4.066, Z = 3.635..4.635)!
     {
@@ -1350,15 +1520,148 @@ export function buildArchitecture(mats) {
     }
   };
 
-  // Living Room Perimeter L-Box Cove — UNIFORM CONTINUOUS COVE WRAPPING ALL THE WAY ACROSS THE SHORTENED RIGHT-OF-TV WARDROBE!
-  // - North Wall: True hollow recessed Day-Curtain Pelmet (pocket Z=1.52..1.72, apron Z=1.72..1.84, Y=2.46..2.60) + South cove LED!
-  addRecessedPelmetX(9.25, 12.42, 1.72, 1.84, 2.460, true);
-  // - West Sofa / Glass Partition L-box (warm glow East)
-  addLBoxZ(1.84, 3.58, 9.25, 9.52, +1);
-  // - East TV + Right-of-TV Wardrobe UNIFORM Continuous L-Box (runs unbroken Z=1.84..5.08 right across the 2,460mm shortened wardrobe!)
-  addLBoxZ(1.84, 5.08, 12.14, 12.528, -1);
-  // - South Tinted-Mirror Wall L-Box meeting the East L-Box cleanly at a seamless 90° corner (X=10.94..12.14)!
-  addLBoxX(10.94, 12.14, 4.82, 5.08, -1);
+  // Living Room Sculpted Organic Curvy Cove Lighting (Inspired by User Reference Photo!)
+  // Strictly limited to North Window Wall + East TV & Wardrobe Wall:
+  //   - Start end: Left corner of Window Wall (X = 9.25, Z = 1.84)
+  //   - End end:   Right corner of Right-of-TV Wardrobe (X = 12.20..12.528, Z = 5.08)
+  //   - Preserves hollow recessed Day-Curtain Pelmet pocket (Z = 1.516..1.72) along North Window Wall!
+  //   - Preserves HDB-compliant 2,460 mm clear headroom (Y = 2.460..2.600) & flush coverage over shortened wardrobe!
+  {
+    const yBot = 2.460;
+    const coveHeight = H - yBot; // 140 mm drop
+
+    // Subtle concealed warm LED grazing strip tucked inside the hollow North day-curtain pocket (Z=1.52..1.72)
+    const northPelmetLed = makeBox(9.28, yBot + 0.018, 1.706, 12.38, yBot + 0.032, 1.720, mats.warmLed, false, false);
+    ceilingGroup.add(northPelmetLed);
+    regEmissive('living_cove', northPelmetLed);
+
+    // Smooth organic inner edge spline in world (X, Z) from Left Window Corner -> NE Sweeping Curve -> Right Wardrobe Corner!
+    // Clears Living Room 52" ceiling fan blades (center 10.82, 3.12, max X = 11.46) with comfortable breathing room!
+    const coveCtrlPts = [
+      new THREE.Vector2(9.25,  1.84), // Left corner of Window Wall (Start!)
+      new THREE.Vector2(10.05, 1.84), // Clean straight pelmet span along window
+      new THREE.Vector2(10.85, 1.85), // Beginning gentle sweep
+      new THREE.Vector2(11.45, 1.94), // Sweeping gracefully away from window wall
+      new THREE.Vector2(11.80, 2.22), // Lush organic corner curve around NE Living
+      new THREE.Vector2(11.62, 2.66), // Signature sculptural inward bow above TV feature wall!
+      new THREE.Vector2(11.78, 3.24), // Flowing S-wave transition from TV to Wardrobe
+      new THREE.Vector2(11.98, 3.88), // Slim graceful arc gliding over 300mm-deep Wardrobe
+      new THREE.Vector2(11.88, 4.52), // Gentle secondary sculptural curve
+      new THREE.Vector2(12.18, 5.08), // Right corner of Wardrobe flush with South mirror wall (End!)
+    ];
+    const spline2D = new THREE.SplineCurve(coveCtrlPts);
+    const curveSamples = spline2D.getPoints(96);
+
+    // Helper: compute unit outward normal pointing INTO the Living Room (-X / +Z side of the curve)
+    const getRoomNormal = (idx) => {
+      const prev = curveSamples[Math.max(0, idx - 1)];
+      const next = curveSamples[Math.min(curveSamples.length - 1, idx + 1)];
+      const tx = next.x - prev.x;
+      const tz = next.y - prev.y;
+      const len = Math.hypot(tx, tz) || 1;
+      // Tangent goes roughly +X then +Z -> room center is to the RIGHT of tangent: (-tz, +tx)
+      return new THREE.Vector2(-tz / len, tx / len);
+    };
+
+    // 1. Main Dropped Curvy Gypsum Bulkhead (Y = 2.460..2.600)
+    // Remember ExtrudeGeometry + rotateX(-PI/2) maps Shape(sx, sy) -> World(sx, y, -sy), so sy = -z!
+    const mainShape = new THREE.Shape();
+    mainShape.moveTo(9.25, -1.72);      // North pelmet front wall, Left corner
+    mainShape.lineTo(12.528, -1.72);    // NE outer corner
+    mainShape.lineTo(12.528, -5.08);    // SE outer corner (Right corner of Wardrobe!)
+    for (let i = curveSamples.length - 1; i >= 0; i--) {
+      mainShape.lineTo(curveSamples[i].x, -curveSamples[i].y);
+    }
+    mainShape.closePath();
+
+    const mainGeo = new THREE.ExtrudeGeometry(mainShape, { depth: coveHeight, bevelEnabled: false });
+    mainGeo.rotateX(-Math.PI / 2);
+    const mainMesh = new THREE.Mesh(mainGeo, mats.ceilingPlaster);
+    mainMesh.position.y = yBot;
+    mainMesh.receiveShadow = true;
+    ceilingGroup.add(mainMesh);
+
+    // 2. Sculpted Curvy Cove Light Lip (56 mm proud lower shelf, Y = 2.460..2.494) following the exact organic curve!
+    const lipWidth = 0.056;
+    const lipOuterPts = curveSamples.map((p, i) => {
+      const n = getRoomNormal(i);
+      const tap = (i === 0 || i === curveSamples.length - 1) ? 0.0 : lipWidth;
+      return new THREE.Vector2(p.x + n.x * tap, p.y + n.y * tap);
+    });
+    const lipShape = new THREE.Shape();
+    lipShape.moveTo(curveSamples[0].x, -curveSamples[0].y);
+    for (let i = 1; i < curveSamples.length; i++) lipShape.lineTo(curveSamples[i].x, -curveSamples[i].y);
+    for (let i = lipOuterPts.length - 1; i >= 0; i--) lipShape.lineTo(lipOuterPts[i].x, -lipOuterPts[i].y);
+    lipShape.closePath();
+
+    const lipGeo = new THREE.ExtrudeGeometry(lipShape, { depth: 0.034, bevelEnabled: false });
+    lipGeo.rotateX(-Math.PI / 2);
+    const lipMesh = new THREE.Mesh(lipGeo, mats.ceilingPlaster);
+    lipMesh.position.y = yBot;
+    lipMesh.receiveShadow = true;
+    ceilingGroup.add(lipMesh);
+
+    // 3. Continuous Warm 3000K Concealed LED Tube tucked smoothly inside the curved cove channel!
+    const ledPts3D = [];
+    for (let i = 1; i < curveSamples.length - 1; i++) {
+      const p = curveSamples[i];
+      const n = getRoomNormal(i);
+      ledPts3D.push(new THREE.Vector3(p.x + n.x * 0.026, yBot + 0.044, p.y + n.y * 0.026));
+    }
+    const ledCurve3D = new THREE.CatmullRomCurve3(ledPts3D);
+    const ledTube = new THREE.Mesh(new THREE.TubeGeometry(ledCurve3D, 96, 0.011, 8, false), mats.warmLed);
+    ceilingGroup.add(ledTube);
+    regEmissive('living_cove', ledTube);
+
+    // 4. Soft Buttery Warm Ceiling-Wash Glow Ribbon hugging the ceiling directly along the curved cove edge!
+    const washCanvas = document.createElement('canvas');
+    washCanvas.width = 64;
+    washCanvas.height = 128;
+    const wctx = washCanvas.getContext('2d');
+    const wg = wctx.createLinearGradient(0, 0, 0, 128);
+    wg.addColorStop(0.0, 'rgba(255, 224, 168, 0.72)');
+    wg.addColorStop(0.28, 'rgba(255, 210, 140, 0.36)');
+    wg.addColorStop(0.65, 'rgba(255, 198, 120, 0.10)');
+    wg.addColorStop(1.0, 'rgba(255, 190, 110, 0.0)');
+    wctx.fillStyle = wg;
+    wctx.fillRect(0, 0, 64, 128);
+    const washTex = new THREE.CanvasTexture(washCanvas);
+    washTex.colorSpace = THREE.SRGBColorSpace;
+    const washMat = new THREE.MeshBasicMaterial({
+      map: washTex,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      clippingPlanes: mats.ceilingPlaster.clippingPlanes,
+    });
+    const washPositions = [];
+    const washUvs = [];
+    const washIndices = [];
+    const washSpan = 0.42;
+    for (let i = 0; i < curveSamples.length; i++) {
+      const p = curveSamples[i];
+      const n = getRoomNormal(i);
+      const u = i / (curveSamples.length - 1);
+      washPositions.push(p.x, H - 0.004, p.y);
+      washPositions.push(p.x + n.x * washSpan, H - 0.004, p.y + n.y * washSpan);
+      washUvs.push(u, 1.0, u, 0.0);
+      if (i < curveSamples.length - 1) {
+        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+        washIndices.push(a, b, c, b, d, c);
+      }
+    }
+    const washGeo = new THREE.BufferGeometry();
+    washGeo.setAttribute('position', new THREE.Float32BufferAttribute(washPositions, 3));
+    washGeo.setAttribute('uv', new THREE.Float32BufferAttribute(washUvs, 2));
+    washGeo.setIndex(washIndices);
+    const washMesh = new THREE.Mesh(washGeo, washMat);
+    ceilingGroup.add(washMesh);
+    regVis('living_cove', washMesh);
+    regAnchor('living_cove', [10.45, 2.50, 1.88], 0.34, 'Living Curvy Cove Light');
+    regAnchor('living_cove', [11.68, 2.50, 2.66], 0.34);
+    regAnchor('living_cove', [11.96, 2.50, 4.18], 0.34);
+  }
 
   // All 3 Bedrooms: True Hollow Recessed Curtain Pelmets along North Window Walls (Y = 2.420..2.600 m -> 2,420 mm clear headroom!)
   addRecessedPelmetX(0.308, 3.109, 0.345, 0.400, 2.420, false); // Main Bedroom Blackout Curtain Pelmet (pocket Z=0.16..0.345)
@@ -1375,48 +1678,56 @@ export function buildArchitecture(mats) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const addLightHalo = (x, y, z, scale = 0.28) => {
+  const addLightHalo = (x, y, z, scale = 0.28, circuitId = null) => {
     const sp = new THREE.Sprite(haloMat);
     sp.position.set(x, y, z);
     sp.scale.set(scale, scale, 1);
     ceilingGroup.add(sp);
+    regVis(circuitId, sp);
+    return sp;
   };
 
   // Helper: Recessed architectural LED pin-downlight with warm real-life lens halo!
-  const addDownlight = (x, z, outerR = 0.050, trimMat = mats.carpentryWhite, yBase = H) => {
+  const addDownlight = (x, z, outerR = 0.050, trimMat = mats.carpentryWhite, yBase = H, circuitId = null) => {
     const trim = new THREE.Mesh(new THREE.CylinderGeometry(outerR, outerR, 0.014, 20), trimMat);
     trim.position.set(x, yBase - 0.007, z);
     ceilingGroup.add(trim);
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(outerR * 0.72, outerR * 0.72, 0.008, 18), mats.warmLed);
     lens.position.set(x, yBase - 0.013, z);
     ceilingGroup.add(lens);
-    addLightHalo(x, yBase - 0.025, z, outerR * 5.2);
+    regEmissive(circuitId, lens);
+    addLightHalo(x, yBase - 0.025, z, outerR * 5.2, circuitId);
+    regAnchor(circuitId, [x, yBase - 0.04, z], 0.16);
   };
 
   // Helper: Modern surface-mounted architectural cylindrical LED spotlight (matches Kitchen/Yard inspiration photo!)
-  const addSurfaceSpot = (x, z, r = 0.044, h = 0.085, bodyMat = mats.carpentryWhite) => {
+  const addSurfaceSpot = (x, z, r = 0.044, h = 0.085, bodyMat = mats.carpentryWhite, circuitId = null) => {
     const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), bodyMat);
     body.position.set(x, H - h / 2, z);
     ceilingGroup.add(body);
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.76, r * 0.76, 0.008, 18), mats.warmLed);
     lens.position.set(x, H - h - 0.002, z);
     ceilingGroup.add(lens);
-    addLightHalo(x, H - h - 0.016, z, r * 5.5);
+    regEmissive(circuitId, lens);
+    addLightHalo(x, H - h - 0.016, z, r * 5.5, circuitId);
+    regAnchor(circuitId, [x, H - h, z], 0.18);
   };
 
   // Helper: Modern Slim Flush-Mount Warm LED Ceiling Disc Light (Bed 2, Bed 3, Baths, Shelter)
-  const addFlushCeilingLight = (x, z, r = 0.20, h = 0.042, ringMat = mats.carpentryWhite) => {
+  const addFlushCeilingLight = (x, z, r = 0.20, h = 0.042, ringMat = mats.carpentryWhite, circuitId = null) => {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.96, h, 28), ringMat);
     base.position.set(x, H - h / 2, z);
     ceilingGroup.add(base);
     const diffuser = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.88, 0.012, 28), mats.warmLed);
     diffuser.position.set(x, H - h - 0.003, z);
     ceilingGroup.add(diffuser);
-    addLightHalo(x, H - h - 0.02, z, r * 2.8);
+    regEmissive(circuitId, diffuser);
+    addLightHalo(x, H - h - 0.02, z, r * 2.8, circuitId);
+    regAnchor(circuitId, [x, H - h, z], Math.max(0.18, r * 1.3));
   };
 
-  // Helper: Slim Singapore HDB Hugger DC Ceiling Fan with Warm LED Light (preserves ~2,310 mm blade clearance!)
-  const addModernCeilingFan = (x, z, bladeRadius = 0.62, hubMat = mats.matteBlack, bladeMat = mats.walnutWood) => {
+  // Helper: Slim Singapore HDB Hugger DC Ceiling Fan with Spinning Blade Rotor + Switchable Warm LED Light!
+  const addModernCeilingFan = (x, z, bladeRadius = 0.62, hubMat = mats.matteBlack, bladeMat = mats.walnutWood, fanCircuitId = null, lightCircuitId = null) => {
     const fan = new THREE.Group();
     fan.position.set(x, H, z);
     // Ceiling canopy + short 110 mm hugger downrod
@@ -1434,25 +1745,32 @@ export function buildArchitecture(mats) {
     const ledDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.086, 0.024, 24), mats.warmLed);
     ledDisc.position.y = -0.240;
     fan.add(ledDisc);
-    // 3 Sculpted Aerodynamic Blades (120° apart)
+    regEmissive(lightCircuitId, ledDisc);
+    // 3 Sculpted Aerodynamic Blades mounted on a spinning rotor hub (controlled by fan switch!)
+    const bladeRotor = new THREE.Group();
+    bladeRotor.position.y = -0.195;
     for (let i = 0; i < 3; i++) {
       const a = (i * Math.PI * 2) / 3 + 0.4;
       const bWrap = new THREE.Group();
       bWrap.rotation.y = a;
       const blade = new THREE.Mesh(new THREE.BoxGeometry(bladeRadius - 0.08, 0.010, 0.115), bladeMat);
-      blade.position.set(0.09 + (bladeRadius - 0.08) / 2, -0.195, 0);
+      blade.position.set(0.09 + (bladeRadius - 0.08) / 2, 0, 0);
       blade.rotation.x = 0.10; // Subtle aerodynamic pitch
       bWrap.add(blade);
-      fan.add(bWrap);
+      bladeRotor.add(bWrap);
     }
+    fan.add(bladeRotor);
     ceilingGroup.add(fan);
+    if (circuits && fanCircuitId) {
+      circuits.registerFan(fanCircuitId, { rotor: bladeRotor, axis: 'y', speed: -5.8 });
+      circuits.registerAnchor(fanCircuitId, [x, H - 0.20, z], bladeRadius * 0.85);
+    }
+    regAnchor(lightCircuitId, [x, H - 0.25, z], 0.20);
   };
 
-  // 1) Living Room: 52" Matte-Black & Gunmetal DC Ceiling Fan + 4 Perimeter Recessed Downlights
-  addModernCeilingFan(10.82, 3.12, 0.64, mats.matteBlack, mats.carpentryCharcoal);
-  for (const [lx, lz] of [[9.85, 2.25], [11.75, 2.25], [9.85, 4.15], [11.65, 4.15]]) {
-    addDownlight(lx, lz, 0.054, mats.matteBlack);
-  }
+  // 1) Living Room: 52" Matte-Black & Gunmetal DC Ceiling Fan with Integrated Warm LED Light ONLY (4 spotlights removed!)
+  addModernCeilingFan(10.82, 3.12, 0.64, mats.matteBlack, mats.carpentryCharcoal, 'living_fan', 'living_fan_light');
+  addLightHalo(10.82, H - 0.255, 3.12, 0.54, 'living_fan_light');
 
   // 2) Dining Area: Sleek Modern Architectural Linear LED Tube Pendant Light centered over Dining Table (X=7.90, Z=5.30)
   {
@@ -1474,6 +1792,7 @@ export function buildArchitecture(mats) {
     tube.rotation.z = Math.PI / 2;
     tube.position.set(px, yTube, pz);
     ceilingGroup.add(tube);
+    regEmissive('dining_light', tube);
     // Matte-black machined cylindrical end caps on both tips of the tube light
     for (const side of [-1, 1]) {
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(tubeR + 0.002, tubeR + 0.002, 0.028, 20), mats.matteBlack);
@@ -1483,23 +1802,62 @@ export function buildArchitecture(mats) {
     }
     // Soft continuous warm ambient glow halos along the tube length
     for (const hx of [-0.42, 0.0, 0.42]) {
-      addLightHalo(px + hx, yTube - 0.02, pz, 0.44);
+      addLightHalo(px + hx, yTube - 0.02, pz, 0.44, 'dining_light');
     }
-    // 2 Warm Accent Pin-Downlights washing the Coffee Bar Counter & Bronze Mirror
-    addDownlight(6.48, 5.25, 0.042, mats.carpentryWhite);
-    addDownlight(6.48, 6.12, 0.042, mats.carpentryWhite);
+    regAnchor('dining_light', [px, yTube, pz], 0.36);
+    // 2 Warm Accent Pin-Downlights washing the Coffee Bar Counter
+    addDownlight(6.48, 5.25, 0.042, mats.carpentryWhite, H, 'coffee_lights');
+    addDownlight(6.48, 6.12, 0.042, mats.carpentryWhite, H, 'coffee_lights');
   }
 
   // 3) Corridor & Main Entrance Foyer Recessed Downlights
-  for (const cx of [4.95, 6.70, 8.45]) addDownlight(cx, 4.15, 0.050, mats.matteBlack);
-  addDownlight(10.02, 5.78, 0.052, mats.matteBlack);
-  addDownlight(10.02, 6.95, 0.052, mats.matteBlack);
+  for (const cx of [4.95, 6.70, 8.45]) addDownlight(cx, 4.15, 0.050, mats.matteBlack, H, 'corridor_lights');
+  addDownlight(10.02, 5.78, 0.052, mats.matteBlack, H, 'foyer_lights');
+  addDownlight(10.02, 6.95, 0.052, mats.matteBlack, H, 'foyer_lights');
 
-  // 4) Kitchen & Service Yard Surface-Mounted Architectural Cylindrical Spotlights + Interactive Oscillating Corner Ceiling Fan!
-  addSurfaceSpot(7.45, 7.15, 0.044, 0.085, mats.carpentryWhite);
-  addSurfaceSpot(7.45, 8.18, 0.044, 0.085, mats.carpentryWhite);
-  addSurfaceSpot(6.45, 6.95, 0.040, 0.080, mats.carpentryWhite);
-  addSurfaceSpot(4.95, 7.78, 0.046, 0.085, mats.carpentryWhite);
+  // 4) Kitchen Sleek Matte-Black Linear Track Light (Parallel to Kitchen Sink & Induction Hob — old spotlights removed!)
+  //    + Service Yard Light + Switch-Controlled Oscillating Corner Ceiling Fan!
+  {
+    const trackZ = 7.82; // Centered cleanly along Kitchen work aisle, parallel to Sink (X=5.90..6.66) & Induction Hob (X=7.27..7.87)!
+    const trackX0 = 5.90, trackX1 = 8.15;
+    // Sleek matte-black aluminium ceiling track rail + power feed end-cap
+    ceilingGroup.add(makeBox(trackX0, H - 0.026, trackZ - 0.018, trackX1, H, trackZ + 0.018, mats.matteBlack, false, true));
+    ceilingGroup.add(makeBox(trackX0 + 0.01, H - 0.028, trackZ - 0.008, trackX1 - 0.01, H - 0.022, trackZ + 0.008, mats.carpentryCharcoal, false, false));
+
+    // 4 Adjustable Matte-Black Cylindrical LED Track Spotlights aimed gently downward toward Sink, Prep Counter & Induction Hob!
+    const trackHeads = [
+      { x: 6.18, tiltX: -0.30, tiltZ:  0.04 }, // Aimed at Undermount Sink
+      { x: 6.78, tiltX: -0.26, tiltZ:  0.00 }, // Aimed at Prep Countertop
+      { x: 7.45, tiltX: -0.32, tiltZ:  0.00 }, // Aimed at Induction Hob
+      { x: 7.98, tiltX: -0.28, tiltZ: -0.06 }, // Aimed at Right Counter & Oven Tower
+    ];
+    for (const hd of trackHeads) {
+      const hGrp = new THREE.Group();
+      hGrp.position.set(hd.x, H - 0.026, trackZ);
+      // Track adapter block + short vertical stem
+      hGrp.add(makeBox(-0.018, -0.016, -0.016, 0.018, 0.002, 0.016, mats.matteBlack, false, false));
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.036, 10), mats.matteBlack);
+      stem.position.y = -0.032;
+      hGrp.add(stem);
+      // Tilted cylindrical LED spotlight head
+      const canWrap = new THREE.Group();
+      canWrap.position.y = -0.056;
+      canWrap.rotation.x = hd.tiltX; // Negative X rotation tilts bottom face toward +Z (Kitchen Sink & Hob!)
+      canWrap.rotation.z = hd.tiltZ;
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.105, 20), mats.matteBlack);
+      can.position.y = -0.022;
+      canWrap.add(can);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.008, 18), mats.warmLed);
+      lens.position.y = -0.075;
+      canWrap.add(lens);
+      regEmissive('kitchen_track', lens);
+      hGrp.add(canWrap);
+      ceilingGroup.add(hGrp);
+      addLightHalo(hd.x, H - 0.145, trackZ + 0.035, 0.24, 'kitchen_track');
+      regAnchor('kitchen_track', [hd.x, H - 0.10, trackZ], 0.16);
+    }
+  }
+  addSurfaceSpot(4.95, 7.78, 0.046, 0.085, mats.carpentryWhite, 'yard_light'); // Service Yard light
 
   // Interactive 16" Matte-Black & Walnut 3-Blade Oscillating Corner Ceiling Fan (exact match to user's attached photo!)
   // Mounted at X = 5.96, Z = 6.96 (just above the Kitchen-to-Service-Yard fixed glass panel Z=6.66..7.26!)
@@ -1588,82 +1946,74 @@ export function buildArchitecture(mats) {
       rotor.add(armWrap);
     }
 
-    fanRoot.traverse((ch) => { if (ch.isMesh) ch.userData.doorId = 'kitchen_oscillating_fan'; });
+    // Controlled strictly via Dining/Kitchen Legrand Wall Switch (Gang 4) — NOT by clicking the fan directly!
     ceilingGroup.add(fanRoot);
-
-    doors.push({
-      id: 'kitchen_oscillating_fan',
-      name: 'Kitchen / Dining Oscillating Corner Fan',
-      room: 'Kitchen',
-      type: 'custom',
-      isOn: true,
-      oscPhase: 0,
-      get hint() {
-        return this.isOn
-          ? 'Click to turn OFF Kitchen / Dining Oscillating Fan'
-          : 'Click to turn ON Kitchen / Dining Oscillating Fan (sweeps Kitchen ↔ Dining)';
-      },
-      toggle() { this.isOn = !this.isOn; },
-      update(dt) {
-        if (!this.isOn) return;
-        rotor.rotation.z -= dt * 11.5; // Smooth spinning walnut blades
-        this.oscPhase += dt * 0.55;   // Graceful slow oscillation sweeping +/-52° between Dining Table & Kitchen!
-        swivelHead.rotation.y = Math.PI / 2 + Math.sin(this.oscPhase) * THREE.MathUtils.degToRad(52);
-      },
-    });
+    if (circuits) {
+      circuits.registerFan('kitchen_fan', {
+        rotor,
+        swivelHead,
+        axis: 'z',
+        speed: -11.5,
+        oscAmp: THREE.MathUtils.degToRad(52),
+        oscFreq: 0.55,
+        baseYaw: Math.PI / 2,
+      });
+      circuits.registerAnchor('kitchen_fan', [5.96, H - 0.28, 6.96], 0.30);
+    }
   }
 
   // 5) ALL 3 BEDROOMS: Modern Matte-White Hugger DC Ceiling Fans with Warm Integrated LED + Downlights!
-  addModernCeilingFan(1.68, 1.48, 0.56, mats.carpentryWhite, mats.carpentryWhite); // Main Bedroom 46" DC Fan
-  addLightHalo(1.68, H - 0.255, 1.48, 0.45);
-  addDownlight(2.55, 3.65, 0.048, mats.carpentryWhite); // Master wardrobe aisle light
-  addDownlight(3.55, 4.15, 0.046, mats.carpentryWhite, 2.220); // Flush recessed downlight integrated smoothly into Master Foyer soffit!
-  addModernCeilingFan(4.75, 1.85, 0.53, mats.carpentryWhite, mats.carpentryWhite); // Bedroom 2 44" DC Fan
-  addLightHalo(4.75, H - 0.255, 1.85, 0.42);
-  addModernCeilingFan(7.55, 1.88, 0.50, mats.carpentryWhite, mats.carpentryWhite); // Bedroom 3 42" DC Fan
-  addLightHalo(7.55, H - 0.255, 1.88, 0.42);
-  addDownlight(7.15, 0.92, 0.044, mats.carpentryWhite); // Bedroom 3 PC desk spotlight
-  addDownlight(8.30, 0.92, 0.044, mats.carpentryWhite); // Bedroom 3 Laptop desk spotlight
+  addModernCeilingFan(1.68, 1.48, 0.56, mats.carpentryWhite, mats.carpentryWhite, 'mbr_fan', 'mbr_fan_light'); // Main Bedroom 46" DC Fan
+  addLightHalo(1.68, H - 0.255, 1.48, 0.45, 'mbr_fan_light');
+  addDownlight(2.55, 3.65, 0.048, mats.carpentryWhite, H, 'mbr_aisle_lights'); // Master wardrobe aisle light
+  addDownlight(3.55, 4.15, 0.046, mats.carpentryWhite, 2.220, 'mbr_aisle_lights'); // Flush recessed downlight integrated smoothly into Master Foyer soffit!
+  addModernCeilingFan(4.75, 1.85, 0.53, mats.carpentryWhite, mats.carpentryWhite, 'bed2_fan', 'bed2_fan_light'); // Bedroom 2 44" DC Fan
+  addLightHalo(4.75, H - 0.255, 1.85, 0.42, 'bed2_fan_light');
+  addModernCeilingFan(7.55, 1.88, 0.50, mats.carpentryWhite, mats.carpentryWhite, 'bed3_fan', 'bed3_fan_light'); // Bedroom 3 42" DC Fan
+  addLightHalo(7.55, H - 0.255, 1.88, 0.42, 'bed3_fan_light');
+  addDownlight(7.15, 0.92, 0.044, mats.carpentryWhite, H, 'bed3_desk_lights'); // Bedroom 3 PC desk spotlight
+  addDownlight(8.30, 0.92, 0.044, mats.carpentryWhite, H, 'bed3_desk_lights'); // Bedroom 3 Laptop desk spotlight
 
   // 6) Bath / WC 1 & Bath / WC 2 — Authentic HDB BTO PBU L-Shaped Partial Ceiling Box-Ups
-  //    Upgraded with Smooth Backlit Frosted Acrylic Diffuser Panels + Warm Concealed LED Lighting & Recessed Pin-Spots!
-  //    (Mounted cleanly inside ceilingGroup so pressing 'O' removes them with the ceiling for top-down viewing!)
-  //    - Drop height: Y = 2.300..2.600 m (300 mm deep, clearing 2,200 mm windows & 2,285 mm shower glass!)
-  //    - Bath 1 Orientation (WC & Vanity on East shared wall + Window on South wall): L-box along EAST + SOUTH walls!
-  //    - Bath 2 Orientation (WC & Shower on West shared wall + Vanity & Window on South wall): L-box along WEST + SOUTH walls!
+  //    Upgraded with Smooth Backlit Frosted Acrylic Diffuser Panels + Warm Concealed LED Lighting!
   {
     const yBoxBot = 2.300;
     const acrylicH = 0.016;
-    const addAcrylicBoxArm = (x0, z0, x1, z1, wallWashSide) => {
+    const addAcrylicBoxArm = (x0, z0, x1, z1, wallWashSide, circuitId) => {
       // Moisture-resistant calcium-silicate upper side bulkhead matching warm cashmere-taupe ceiling tone
       ceilingGroup.add(makeBox(x0, yBoxBot + acrylicH, z0, x1, H, z1, mats.carpentryTaupe, false, true));
       // Smooth seamless backlit frosted-white acrylic soffit panel replacing industrial PBU nesting panels!
-      ceilingGroup.add(makeBox(x0 + 0.004, yBoxBot, z0 + 0.004, x1 - 0.004, yBoxBot + acrylicH, z1 - 0.004, mats.acrylicLightPanel, false, false));
+      const panel = makeBox(x0 + 0.004, yBoxBot, z0 + 0.004, x1 - 0.004, yBoxBot + acrylicH, z1 - 0.004, mats.acrylicLightPanel, false, false);
+      ceilingGroup.add(panel);
+      regEmissive(circuitId, panel, mats.acrylicOff);
       // Sleek concealed warm LED wall-grazing light strip tucked cleanly along the tiled wall edge!
+      let strip = null;
       if (wallWashSide === 'east') {
-        ceilingGroup.add(makeBox(x1 - 0.022, yBoxBot - 0.005, z0 + 0.01, x1 - 0.004, yBoxBot + 0.004, z1 - 0.01, mats.warmLed, false, false));
+        strip = makeBox(x1 - 0.022, yBoxBot - 0.005, z0 + 0.01, x1 - 0.004, yBoxBot + 0.004, z1 - 0.01, mats.warmLed, false, false);
       } else if (wallWashSide === 'west') {
-        ceilingGroup.add(makeBox(x0 + 0.004, yBoxBot - 0.005, z0 + 0.01, x0 + 0.022, yBoxBot + 0.004, z1 - 0.01, mats.warmLed, false, false));
+        strip = makeBox(x0 + 0.004, yBoxBot - 0.005, z0 + 0.01, x0 + 0.022, yBoxBot + 0.004, z1 - 0.01, mats.warmLed, false, false);
       } else if (wallWashSide === 'south') {
-        ceilingGroup.add(makeBox(x0 + 0.01, yBoxBot - 0.005, z1 - 0.022, x1 - 0.01, yBoxBot + 0.004, z1 - 0.004, mats.warmLed, false, false));
+        strip = makeBox(x0 + 0.01, yBoxBot - 0.005, z1 - 0.022, x1 - 0.01, yBoxBot + 0.004, z1 - 0.004, mats.warmLed, false, false);
+      }
+      if (strip) {
+        ceilingGroup.add(strip);
+        regEmissive(circuitId, strip);
       }
     };
 
     // --- BATH / WC 1 L-Shaped Backlit Acrylic Box-Up (East Vanity/WC Wall + South Window/Shower Wall) ---
-    // Clean seamless backlit acrylic panel + warm LED light line ONLY (NO pin downlights on box-up!)
-    addAcrylicBoxArm(3.080, 4.815, 3.408, 6.235, 'east');
-    addAcrylicBoxArm(1.174, 6.235, 3.408, 6.552, 'south');
-    addFlushCeilingLight(2.26, 5.48, 0.12, 0.028, mats.carpentryWhite);
+    addAcrylicBoxArm(3.080, 4.815, 3.408, 6.235, 'east', 'bath1_lights');
+    addAcrylicBoxArm(1.174, 6.235, 3.408, 6.552, 'south', 'bath1_lights');
+    addFlushCeilingLight(2.26, 5.48, 0.12, 0.028, mats.carpentryWhite, 'bath1_lights');
 
     // --- BATH / WC 2 L-Shaped Backlit Acrylic Box-Up (West Shared WC/Shower Wall + South Vanity/Window Wall) ---
-    // Clean seamless backlit acrylic panel + warm LED light line ONLY (NO pin downlights on box-up!)
-    addAcrylicBoxArm(3.526, 4.815, 3.854, 6.235, 'west');
-    addAcrylicBoxArm(3.526, 6.235, 5.362, 6.552, 'south');
-    addFlushCeilingLight(4.56, 5.48, 0.12, 0.028, mats.carpentryWhite);
+    addAcrylicBoxArm(3.526, 4.815, 3.854, 6.235, 'west', 'bath2_lights');
+    addAcrylicBoxArm(3.526, 6.235, 5.362, 6.552, 'south', 'bath2_lights');
+    addFlushCeilingLight(4.56, 5.48, 0.12, 0.028, mats.carpentryWhite, 'bath2_lights');
   }
 
   // 7) Household Shelter (Bomb Shelter): Standard HDB Surface-Mounted Round Bulkhead LED on bare RC slab
-  addFlushCeilingLight(11.78, 6.42, 0.13, 0.052, mats.carpentryWhite);
+  addFlushCeilingLight(11.78, 6.42, 0.13, 0.052, mats.carpentryWhite, 'shelter_light');
 
   // 8) SMOOTH SEAMLESS ARCHITECTURAL CEILING SOFFIT & TRUNKING BULKHEADS (ZERO awkward gaps or holes!)
   //    (Placed in ceilingGroup so pressing 'O' removes them with the ceiling, while pressing 'L' X-rays right through them!)

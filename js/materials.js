@@ -172,6 +172,67 @@ export function createLightHaloTexture() {
   }, 1, 1);
 }
 
+// Sleek Illuminated Push-Pull Digital Smart Lock Keypad Texture (for Main Stone Door & Metal Gate!)
+function createDigitalLockKeypadTexture() {
+  return makeCanvasTexture(256, 512, (ctx, w, h) => {
+    // Deep glossy jet-black tempered glass background
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#14181f');
+    bg.addColorStop(0.5, '#090c11');
+    bg.addColorStop(1, '#11151c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle brushed top metallic bezel line & fingerprint scanner pad
+    ctx.fillStyle = '#1e242d';
+    ctx.fillRect(20, 18, w - 40, 56);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(20, 18, w - 40, 56);
+    // Glowing cyan/white biometric ring icon
+    ctx.beginPath();
+    ctx.arc(w / 2, 46, 15, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w / 2, 46, 8, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Subtle status indicator LED bar
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+    ctx.fillRect(w / 2 - 22, 92, 44, 4);
+
+    // Crisp illuminated 3x4 numeric touch keypad (1..9, *, 0, #)
+    const keys = [
+      ['1', '2', '3'],
+      ['4', '5', '6'],
+      ['7', '8', '9'],
+      ['*', '0', '#'],
+    ];
+    ctx.font = '600 34px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.86)';
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 3; c++) {
+        const kx = 54 + c * 74;
+        const ky = 152 + r * 68;
+        ctx.fillText(keys[r][c], kx, ky);
+      }
+    }
+
+    // NFC / RFID Card Tap Zone Icon at bottom of glass
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(w / 2 - 26, 424, 52, 34);
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+    ctx.fillRect(w / 2 - 26, 434, 52, 6);
+  }, 1, 1);
+}
+
 export function createMaterialLibrary(cutPlane) {
   const clip = [cutPlane];
 
@@ -203,6 +264,8 @@ export function createMaterialLibrary(cutPlane) {
   const bath2TerrazzoWallTex = loadPbrPhotoPair('./assets/textures/bath2_terrazzo.jpg', 1.4, 1.6);
   const bath2TerrazzoFloorTex = loadPbrPhotoPair('./assets/textures/bath2_terrazzo.jpg', 1.3, 1.3);
   const bath2BeigeStoneTex = loadPbrPhotoPair('./assets/textures/floor_large_marble.jpg', 0.9, 0.9);
+  const mainDoorStoneTex = loadPbrPhotoPair('./assets/textures/main_door_stone.jpg', 0.85, 1.85);
+  const digitalKeypadTex = createDigitalLockKeypadTexture();
 
   const plasterBump = createPlasterMicroBump();
   const leatherBump = createLeatherBumpTexture();
@@ -343,6 +406,108 @@ export function createMaterialLibrary(cutPlane) {
       clearcoat: 0.36,
       clearcoatRoughness: 0.24,
       envMapIntensity: 1.05,
+    }),
+
+    // Main Entrance Stone Laminate Door + Matte Charcoal Steel Gate + Smart Push-Pull Digital Lock
+    mainDoorStone: makePhys({
+      map: mainDoorStoneTex.map,
+      bumpMap: mainDoorStoneTex.bump,
+      bumpScale: 0.0055,
+      roughness: 0.62,
+      metalness: 0.02,
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.55,
+      envMapIntensity: 0.92,
+    }),
+    gateSteel: makePhys({
+      color: 0x22252a,
+      roughness: 0.42,
+      metalness: 0.58,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.36,
+      envMapIntensity: 1.05,
+    }),
+    digitalLockGunmetal: makePhys({
+      color: 0x2d3138,
+      roughness: 0.24,
+      metalness: 0.82,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.35,
+    }),
+    // Legrand Mallia Senses Designer Switches & Unlit Fixture States
+    ledOff: makeStd({
+      color: 0x3b3834,
+      roughness: 0.42,
+      metalness: 0.08,
+    }),
+    acrylicOff: makePhys({
+      color: 0xd8d3cb,
+      roughness: 0.32,
+      metalness: 0.02,
+      clearcoat: 0.45,
+      envMapIntensity: 0.9,
+    }),
+    legrandPlate: makePhys({
+      color: 0x34373c, // Legrand Mallia Senses Dark Silver / Matte Graphite Bezel
+      roughness: 0.30,
+      metalness: 0.65,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 1.25,
+    }),
+    legrandRocker: makePhys({
+      color: 0x2a2d32, // Frameless satin-matte charcoal-graphite tactile rocker
+      roughness: 0.34,
+      metalness: 0.50,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.26,
+      envMapIntensity: 1.15,
+    }),
+    legrandRockerHover: makePhys({
+      color: 0x3b4856,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.45,
+      roughness: 0.28,
+      metalness: 0.55,
+      clearcoat: 0.35,
+    }),
+    legrandLedOn: makeStd({
+      color: 0xfff5d6,
+      emissive: 0xffd080,
+      emissiveIntensity: 2.2,
+      roughness: 0.15,
+    }),
+    legrandLedOff: makeStd({
+      color: 0x1b1d21,
+      roughness: 0.5,
+    }),
+    legrandHeaterNeonOn: makeStd({
+      color: 0xff5a36,
+      emissive: 0xff3b14,
+      emissiveIntensity: 2.8,
+      roughness: 0.15,
+    }),
+    legrandHeaterNeonOff: makeStd({
+      color: 0x451a14,
+      roughness: 0.45,
+    }),
+    heaterPowerLedOn: makeStd({
+      color: 0x34d399,
+      emissive: 0x10b981,
+      emissiveIntensity: 2.8,
+      roughness: 0.15,
+    }),
+    digitalLockKeypad: makePhys({
+      map: digitalKeypadTex,
+      emissive: 0x94d2f8,
+      emissiveMap: digitalKeypadTex,
+      emissiveIntensity: 0.38,
+      roughness: 0.08,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 1.5,
     }),
 
     // Flooring — Glossy Large-Format Champagne Marble (Main) + Rich Warm Walnut Herringbone Vinyl (Bedrooms!)
