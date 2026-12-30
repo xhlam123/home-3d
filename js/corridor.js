@@ -1,8 +1,20 @@
 import * as THREE from 'three';
 
 // ============================================================================
-// Common Corridor, Lift Lobby, Staircase, Wash Area, Refuse/Recycling Chutes
-// & Neighbouring Unit Perimeter Shells (1:1 HDB BTO Scale — Anonymized)
+// Residential Block · Typical Storey Common Corridor, Lift Lobby, Staircase, Wash Area,
+// Refuse/Recycling Chutes & Neighbouring Unit Perimeter Shells (Unit B, Unit C, Unit D)
+//
+// Strictly calibrated to the official 1:1 HDB Typical Storey Floor Plan scale bar
+// (16.500 px/m) and aligned to the millimeter with Unit A (X=0..12.718, Z=0..9.174):
+//   - Unit A (Existing Detailed Flat): X = 0.000 .. 12.718, Z = 0.000 .. 9.174
+//   - Unit B (Mirror 4-Room Shell):    X = 12.718 .. 25.436, Z = 0.000 .. 9.174
+//   - North Common Corridor:             X = 8.85 .. 18.25, Z = 7.92 .. 10.55
+//   - Staircase (2-Flight + Landing):    X = 8.55 .. 15.05, Z = 10.55 .. 13.45
+//   - Wash Area + Dual Refuse Chutes:    X = 9.60 .. 15.05, Z = 13.45 .. 16.05
+//   - Lift Lobby & 3 Passenger Lifts:    X = 15.05 .. 20.85, Z = 10.55 .. 19.65
+//   - South Common Corridor:             X = 6.95 .. 16.55, Z = 19.95 .. 21.75
+//   - Unit C (2-Room Flexi Shell):     X = 3.65 .. 11.15, Z = 21.65 .. 29.05
+//   - Unit D (2-Room Flexi Shell):     X = 11.15 .. 18.65, Z = 21.65 .. 29.05
 // ============================================================================
 
 const H = 2.60; // Standard HDB floor-to-slab soffit height (2,600 mm)
@@ -32,13 +44,15 @@ function makeSignTexture(topText, subText = '', bgHex = '#1f242b', fgHex = '#f8f
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (subText) {
-    ctx.font = '700 44px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(topText, c.width / 2, 48);
-    ctx.font = '600 22px "Segoe UI", Arial, sans-serif';
+    const fs = topText.length > 9 ? 30 : 42;
+    ctx.font = `700 ${fs}px "Segoe UI", Arial, sans-serif`;
+    ctx.fillText(topText, c.width / 2, 46);
+    ctx.font = '600 20px "Segoe UI", Arial, sans-serif';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(subText, c.width / 2, 92);
+    ctx.fillText(subText, c.width / 2, 94);
   } else {
-    ctx.font = '700 54px "Segoe UI", Arial, sans-serif';
+    const fs = topText.length > 9 ? 32 : topText.length > 6 ? 38 : 50;
+    ctx.font = `700 ${fs}px "Segoe UI", Arial, sans-serif`;
     ctx.fillText(topText, c.width / 2, c.height / 2);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -74,11 +88,82 @@ function makeCorridorTileTexture() {
   return tex;
 }
 
+// Realistic 300 x 300 mm Outdoor Interlocking Acacia/Teak Wood Deck Tiles (2x2 alternating slatted checkerboard = 0.60 x 0.60 m!)
+function makeDeckTileTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  // Dark weatherproof composite interlocking base / drainage grid visible in gaps
+  ctx.fillStyle = '#241f1c';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const half = 256;
+  const pad = 4;
+  const gap = 6;
+  const slats = 4;
+  const palette = ['#8f623c', '#835734', '#9a6b43', '#7c5130', '#8b5e38', '#95663f'];
+
+  for (let ty = 0; ty < 2; ty++) {
+    for (let tx = 0; tx < 2; tx++) {
+      const ox = tx * half;
+      const oy = ty * half;
+      const horizontal = (tx + ty) % 2 === 0;
+      const inner = half - pad * 2;
+      const slatThick = (inner - gap * (slats - 1)) / slats;
+
+      for (let s = 0; s < slats; s++) {
+        const idx = (tx * 7 + ty * 13 + s * 5) % palette.length;
+        const baseColor = palette[idx];
+        const x = horizontal ? ox + pad : ox + pad + s * (slatThick + gap);
+        const y = horizontal ? oy + pad + s * (slatThick + gap) : oy + pad;
+        const w = horizontal ? inner : slatThick;
+        const h = horizontal ? slatThick : inner;
+
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(x, y, w, h);
+
+        // Subtle longitudinal wood grain lines along each teak/acacia slat
+        ctx.fillStyle = 'rgba(42, 24, 12, 0.16)';
+        for (let g = 0; g < 7; g++) {
+          const frac = (g + 0.5) / 7;
+          if (horizontal) {
+            ctx.fillRect(x, y + frac * h, w, 1.5);
+          } else {
+            ctx.fillRect(x + frac * w, y, 1.5, h);
+          }
+        }
+        // Soft bevel highlight on top/left edge of each wood slat
+        ctx.fillStyle = 'rgba(255, 232, 200, 0.12)';
+        if (horizontal) {
+          ctx.fillRect(x, y, w, 2);
+        } else {
+          ctx.fillRect(x, y, 2, h);
+        }
+        // Recessed shadow along bottom/right edge of each wood slat
+        ctx.fillStyle = 'rgba(20, 12, 6, 0.24)';
+        if (horizontal) {
+          ctx.fillRect(x, y + h - 2, w, 2);
+        } else {
+          ctx.fillRect(x + w - 2, y, 2, h);
+        }
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 export function buildStoreyCorridor(mats) {
   const root = new THREE.Group();
   root.name = 'Common Corridor, Lift Lobby & Neighbouring Units';
 
-  // Separate ceiling sub-group so toggling Ceiling ('O') also reveals the corridor from top-down!
+  // Separate ceiling sub-group so toggling Ceiling ('O') also reveals the entire Typical Storey corridor from top-down!
   const corridorCeilingGroup = new THREE.Group();
   corridorCeilingGroup.name = 'Common Corridor Ceiling';
   root.add(corridorCeilingGroup);
@@ -162,8 +247,8 @@ export function buildStoreyCorridor(mats) {
     }
   };
 
-  // Helper: Standard HDB Main Timber Door + Standard Metal Gate (for Neighbouring Units)
-  // corridorSide: +1 means corridor is on +Z (South); -1 means corridor is on -Z (North)
+  // Helper: Standard HDB Main Timber Door + Standard Metal Gate (for Neighbouring Units B, C, D!)
+  // corridorSide: +1 means corridor is on +Z (South, Unit B); -1 means corridor is on -Z (North, Units C & D)
   const addStandardMainDoorAndGate = ({ x0, x1, zWall0, zWall1, corridorSide, unitLabel, bigOnLeft = true }) => {
     const w = x1 - x0;
     const zDoor = corridorSide > 0 ? zWall0 + 0.06 : zWall1 - 0.06;
@@ -239,7 +324,7 @@ export function buildStoreyCorridor(mats) {
   };
 
   // ==========================================================================
-  // 1. MAIN UNIT EXTERIOR PLAQUE (Anonymized)
+  // 1. UNIT Unit A EXTERIOR UNIT PLAQUE (Right above your Unit A Main Gate!)
   // ==========================================================================
   {
     const plaqueMat = new THREE.MeshBasicMaterial({
@@ -254,16 +339,284 @@ export function buildStoreyCorridor(mats) {
   // ==========================================================================
   // 2. COMMON CORRIDOR, LIFT LOBBY & WASH AREA FLOOR SLABS (Y = -0.08 .. -0.02 m)
   // ==========================================================================
-  // North Common Corridor outside 4-Room Units (Z = 7.92 .. 10.55)
+  // North Common Corridor outside Units A & B (Z = 7.92 .. 10.55)
   root.add(makeBox(8.85, -0.08, 7.92, 18.25, -0.02, 10.55, matCorrFloor, false, true));
-  // Shallow protruding shelter ledge/plinth between doors (Z = 7.92 .. 8.32, X = 10.94 .. 14.50)
-  root.add(makeBox(10.94, -0.02, 7.92, 14.50, 0.08, 8.32, matParapetCap, false, true));
+
+  // FULL-HEIGHT HDB CENTRAL UTILITY RISER DUCT between Unit Unit A & Unit B (X = 10.94..14.50, Z = 7.92..8.32, Y = -0.02..2.60 m!)
+  // Leaves exact 2,230 mm (2.23 m) clear walking corridor between Riser face (Z=8.32) and Staircase wall (Z=10.55)!
+  {
+    addWall(10.94, 7.92, 14.50, 8.32, matCorrWall, -0.02, H);
+    const matRiserDoor = makeStd({ color: 0xc2c5c9, roughness: 0.48, metalness: 0.42 });
+    const matRiserRecess = makeStd({ color: 0x3f444c, roughness: 0.65, metalness: 0.35 });
+    const addRiserDoor = (rx0, rx1, hasLouvers = true, label = '') => {
+      // Recessed door frame reveal + flush powder-coated metal compartment door on South face (Z = 8.32)
+      root.add(makeBox(rx0 - 0.015, 0.04, 8.316, rx1 + 0.015, 2.13, 8.326, matRiserRecess, false, true));
+      root.add(makeBox(rx0, 0.06, 8.324, rx1, 2.11, 8.342, matRiserDoor, true, true));
+      // Flush stainless triangle-key riser cam lock
+      root.add(makeBox(rx1 - 0.08, 1.04, 8.340, rx1 - 0.045, 1.12, 8.352, mats.brushedSteel, false, false));
+      if (hasLouvers) {
+        for (let ly = 0.22; ly <= 0.46; ly += 0.042) {
+          root.add(makeBox(rx0 + 0.08, ly, 8.340, rx1 - 0.08, ly + 0.018, 8.348, matRiserRecess, false, false));
+        }
+        for (let ly = 1.72; ly <= 1.96; ly += 0.042) {
+          root.add(makeBox(rx0 + 0.08, ly, 8.340, rx1 - 0.08, ly + 0.018, 8.348, matRiserRecess, false, false));
+        }
+      }
+      if (label) {
+        const rSignMat = new THREE.MeshBasicMaterial({
+          map: makeSignTexture(label, '', '#334155', '#f8fafc', '#94a3b8'),
+          clippingPlanes: clip,
+        });
+        const rSign = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.09), rSignMat);
+        rSign.position.set((rx0 + rx1) / 2, 1.56, 8.346);
+        root.add(rSign);
+      }
+    };
+    addRiserDoor(11.12, 11.78, true, 'WATER / GAS');       // Unit A Utility Meter Compartment
+    addRiserDoor(12.02, 12.68, false, 'ELEC RISER');       // Central Electrical Riser Left Door
+    addRiserDoor(12.74, 13.40, false, 'TELECOM');          // Central Telecom/Fibre Riser Right Door
+    addRiserDoor(13.66, 14.32, true, 'WATER / GAS');       // Unit B Utility Meter Compartment
+  }
+
+  // ==========================================================================
+  // 2B. UNIT Unit A PRIVATE CORRIDOR COMPOUND STYLING (100% SCDF 1.2m Clear!)
+  //     - Interlocking Acacia/Teak Wood Deck Tiles strictly inside Unit A's compound (stops flush at X = 10.94 — zero overstep to Unit B!)
+  //     - Slatted Teak & Matte-Black Shoe Bench along Kitchen Exterior Wall (adjacent to Small Gate Leaf!)
+  //     - Compact Matte-Black Umbrella Stand beside Shoe Bench
+  //     - Exact Stitch "HELLO / GOODBYE" Coir Welcome Floor Mat centered cleanly outside Main Gate
+  //     - Hanging Matte-Black Steel Planter Rack inside West Corridor Parapet Railing (4 Potted Plants!)
+  // ==========================================================================
+  {
+    const matBenchWood = makeStd({ color: 0x8c6343, roughness: 0.62, metalness: 0.04 });
+    const matBenchFrame = makeStd({ color: 0x262a30, roughness: 0.42, metalness: 0.65 });
+    const matCushion = makeStd({ color: 0x454340, roughness: 0.86, metalness: 0.0 });
+    const matDeckBase = makeStd({ color: 0x272320, roughness: 0.78, metalness: 0.12 });
+    const matCoirEdge = makeStd({ color: 0xb68644, roughness: 0.96, metalness: 0.0 });
+    const matTerracotta = makeStd({ color: 0xb85233, roughness: 0.72, metalness: 0.02 });
+    const matBrownPot = makeStd({ color: 0x5c4232, roughness: 0.78, metalness: 0.02 });
+    const matSoil = makeStd({ color: 0x38281c, roughness: 0.95, metalness: 0.0 });
+    const matLeafBright = makeStd({ color: 0x4c8c38, roughness: 0.78, metalness: 0.0 });
+    const matLeafDeep = makeStd({ color: 0x2f6328, roughness: 0.76, metalness: 0.0 });
+    const matFlowerWhite = makeStd({ color: 0xf8f6f0, roughness: 0.65, metalness: 0.0 });
+
+    // --- 0) OUTDOOR INTERLOCKING WOOD DECK TILES (Strictly within Unit Unit A compound: X <= 10.94!) ---
+    //    L-shaped footprint hugging Main Gate wall (Z = 7.93), Kitchen wall (X = 9.24), West parapet (X = 9.00),
+    //    and Staircase wall (Z = 10.52), stopping flush at X = 10.94 (exact West cheek of Utility Riser — never enters Unit B!)
+    const DECK_TOP = -0.006; // 14 mm realistic interlocking tile profile above corridor floor (-0.020 m)
+    {
+      const deckTex = makeDeckTileTexture();
+      const matDeckTop = makeStd({ map: deckTex, roughness: 0.68, metalness: 0.03 });
+      const matDeckSide = matDeckBase;
+
+      // Helper: Textured interlocking deck slab with world-aligned 300x300 mm checkerboard UVs (0.60 m per 2x2 repeat!)
+      const addDeckSlab = (x0, z0, x1, z1) => {
+        const w = x1 - x0;
+        const d = z1 - z0;
+        const h = DECK_TOP - (-0.020);
+        const geom = new THREE.BoxGeometry(w, h, d);
+        const pos = geom.attributes.position;
+        const norm = geom.attributes.normal;
+        const uv = geom.attributes.uv;
+        // Remap +Y top-face UVs directly to world coordinates so North & South zones tile seamlessly with 0 seam!
+        for (let i = 0; i < pos.count; i++) {
+          if (norm.getY(i) > 0.5) {
+            const wx = (x0 + x1) / 2 + pos.getX(i);
+            const wz = (z0 + z1) / 2 + pos.getZ(i);
+            uv.setXY(i, (wx - 9.00) / 0.60, (wz - 7.93) / 0.60);
+          }
+        }
+        uv.needsUpdate = true;
+        const mesh = new THREE.Mesh(geom, [matDeckSide, matDeckSide, matDeckTop, matDeckSide, matDeckSide, matDeckSide]);
+        mesh.position.set((x0 + x1) / 2, (-0.020 + DECK_TOP) / 2, (z0 + z1) / 2);
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+        root.add(mesh);
+      };
+
+      // North compound zone (directly outside Unit A Main Gate & Bench, flush against Riser West cheek X = 10.94!)
+      addDeckSlab(9.240, 7.930, 10.918, 9.174);
+      // South compound zone (West parapet alcove under hanging plants up to Staircase wall, flush at X = 10.94!)
+      addDeckSlab(9.002, 9.174, 10.918, 10.528);
+      // Clean charcoal aluminium/composite bevelled perimeter reducer trim strictly inside X <= 10.940!
+      root.add(makeBox(10.918, -0.020, 8.320, 10.940, DECK_TOP - 0.002, 10.528, matDeckBase, false, true));
+      root.add(makeBox(10.918, -0.020, 7.930, 10.940, DECK_TOP, 8.320, matDeckBase, false, true));
+    }
+
+    // --- 1) SHOE BENCH (Wall adjacent to Small Gate Leaf: X = 9.244..9.574, Z = 8.04..8.98, resting on Deck Tiles!) ---
+    //    100% clear of Big Gate Leaf swing (X = 9.76..10.62) & keeps entire 2.23 m corridor wide open!
+    const bx0 = 9.244, bx1 = 9.574, bz0 = 8.04, bz1 = 8.98, seatY = 0.434;
+    // Matte-black rectangular steel leg frames (North & South ends)
+    for (const lz of [bz0 + 0.02, bz1 - 0.02]) {
+      root.add(makeBox(bx0, DECK_TOP, lz - 0.014, bx0 + 0.028, seatY, lz + 0.014, matBenchFrame));
+      root.add(makeBox(bx1 - 0.028, DECK_TOP, lz - 0.014, bx1, seatY, lz + 0.014, matBenchFrame));
+      root.add(makeBox(bx0, seatY - 0.028, lz - 0.014, bx1, seatY, lz + 0.014, matBenchFrame));
+      root.add(makeBox(bx0, 0.134, lz - 0.012, bx1, 0.158, lz + 0.012, matBenchFrame));
+    }
+    // Longitudinal frame stretchers
+    root.add(makeBox(bx0 + 0.01, seatY - 0.028, bz0, bx0 + 0.032, seatY, bz1, matBenchFrame));
+    root.add(makeBox(bx1 - 0.032, seatY - 0.028, bz0, bx1 - 0.01, seatY, bz1, matBenchFrame));
+    // Warm slatted teak timber seat planks (4 crisp horizontal slats!)
+    for (let i = 0; i < 4; i++) {
+      const sx0 = bx0 + 0.008 + i * 0.080;
+      root.add(makeBox(sx0, seatY, bz0 - 0.008, sx0 + 0.068, seatY + 0.024, bz1 + 0.008, matBenchWood));
+    }
+    // Tailored weather-resistant charcoal outdoor seat pad on North two-thirds of bench (leaves wood end for setting down bags!)
+    root.add(makeBox(bx0 + 0.016, seatY + 0.024, bz0 + 0.02, bx1 - 0.016, seatY + 0.060, bz0 + 0.64, matCushion));
+    // Lower slatted shoe rack shelf (Y = 0.144) + 2 neat pairs of daily outdoor slip-on shoes!
+    for (let i = 0; i < 3; i++) {
+      const rx = bx0 + 0.045 + i * 0.105;
+      root.add(makeBox(rx, 0.140, bz0 + 0.02, rx + 0.022, 0.156, bz1 - 0.02, matBenchFrame));
+    }
+    for (const [sz, col] of [[8.24, mats.carpentryWhite], [8.58, mats.carpentryCharcoal]]) {
+      for (const dz of [-0.052, 0.052]) {
+        root.add(makeBox(bx0 + 0.04, 0.156, sz + dz - 0.038, bx1 - 0.03, 0.179, sz + dz + 0.038, mats.bedLinenWhite));
+        root.add(makeBox(bx0 + 0.05, 0.179, sz + dz - 0.035, bx1 - 0.06, 0.229, sz + dz + 0.035, col));
+      }
+    }
+
+    // --- 2) COMPACT UMBRELLA STAND TUCKED AT SOUTH END OF BENCH (Z = 9.00..9.15, resting on Deck Tiles!) ---
+    root.add(makeBox(9.26, DECK_TOP, 9.00, 9.48, 0.454, 9.15, matBenchFrame));
+    root.add(makeBox(9.28, 0.034, 9.02, 9.46, 0.464, 9.13, mats.carpentryCharcoal)); // Hollow dark top recess
+    const umb1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.62, 10), mats.carpentrySage);
+    umb1.position.set(9.34, 0.314, 9.06); umb1.rotation.z = -0.08; root.add(umb1);
+    const umb2 = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.016, 0.54, 10), mats.matteBlack);
+    umb2.position.set(9.41, 0.284, 9.10); umb2.rotation.z = 0.06; root.add(umb2);
+
+    // --- 3) STITCH "HELLO / GOODBYE" COIR WELCOME FLOOR MAT (Centered outside Unit Unit A Main Gate!) ---
+    //    Sits cleanly atop Deck Tiles (Y = -0.006..+0.007 m = 13 mm coir mat; clears swinging metal gate at Y = +0.020 m!)
+    //    Oriented so "HELLO" reads upright when approaching the gate (-Z) & "GOODBYE" reads upright when leaving (+Z)!
+    {
+      const stitchTex = new THREE.TextureLoader().load('./assets/textures/stitch_welcome_mat.jpg');
+      stitchTex.colorSpace = THREE.SRGBColorSpace;
+      stitchTex.anisotropy = 8;
+      const matStitchTop = makeStd({ map: stitchTex, roughness: 0.94, metalness: 0.0 });
+      const matW = 0.92, matH = 0.013, matD = 0.55; // Exact 1.67:1 proportion matching the Stitch coir doormat!
+      const matMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(matW, matH, matD),
+        [matCoirEdge, matCoirEdge, matStitchTop, matCoirEdge, matCoirEdge, matCoirEdge]
+      );
+      matMesh.position.set(10.10, DECK_TOP + matH / 2, 8.295);
+      matMesh.castShadow = false;
+      matMesh.receiveShadow = true;
+      root.add(matMesh);
+    }
+
+    // --- 4) HANGING METAL PLANTER RACK WITH POTTED PLANTS ON WEST CORRIDOR PARAPET RAILING (Photo Inspiration!) ---
+    //    Hooks cleanly OVER the concrete parapet coping at X = 8.92 (Z = 9.25..10.43) so ALL 4 pots sit
+    //    SAFELY INSIDE the corridor parapet (X = 9.00..9.24, Y = 0.70..0.92 — 100% SCDF/HDB safe!)
+    {
+      const rz0 = 9.26, rz1 = 10.42;
+      const rxIn = 9.01, rxOut = 9.25;
+      const yTray = 0.72, yTopRail = 0.90;
+      const f = 0.020; // Slim matte-charcoal square steel tubing matching user's photo!
+
+      // Rectangular hanging metal basket perimeter rails & bottom slatted support bars
+      root.add(makeBox(rxOut - f, yTopRail - f, rz0, rxOut, yTopRail, rz1, matBenchFrame));     // Front upper bar
+      root.add(makeBox(rxOut - f, yTray, rz0, rxOut, yTray + f, rz1, matBenchFrame));           // Front lower bar
+      root.add(makeBox(rxIn, yTray, rz0, rxIn + f, yTray + f, rz1, matBenchFrame));             // Back lower bar
+      root.add(makeBox(rxIn + 0.075, yTray, rz0, rxIn + 0.095, yTray + f, rz1, matBenchFrame)); // Mid tray slat 1
+      root.add(makeBox(rxIn + 0.145, yTray, rz0, rxIn + 0.165, yTray + f, rz1, matBenchFrame)); // Mid tray slat 2
+      // End & mid vertical U-frames + Over-the-parapet hanger hooks clamping onto concrete parapet coping (X = 8.83..9.01, Y = 0.94)!
+      for (const hz of [rz0 + 0.01, (rz0 + rz1) / 2, rz1 - 0.01]) {
+        root.add(makeBox(rxIn, yTray, hz - f / 2, rxOut, yTray + f, hz + f / 2, matBenchFrame));         // Bottom cross arm
+        root.add(makeBox(rxOut - f, yTray, hz - f / 2, rxOut, yTopRail, hz + f / 2, matBenchFrame));     // Front vertical post
+        root.add(makeBox(rxIn, yTopRail - f, hz - f / 2, rxOut, yTopRail, hz + f / 2, matBenchFrame));   // Top cross arm
+        if (hz !== (rz0 + rz1) / 2) {
+          // Over-parapet inverted-U hanger bracket hooking securely over coping (X=8.82..9.01, Y=0.955)!
+          root.add(makeBox(rxIn, yTray, hz - f / 2, rxIn + f, 0.965, hz + f / 2, matBenchFrame));        // Inner riser up to coping
+          root.add(makeBox(8.82, 0.945, hz - f / 2, rxIn + f, 0.965, hz + f / 2, matBenchFrame));        // Top bridge across parapet cap
+          root.add(makeBox(8.82, 0.86, hz - f / 2, 8.84, 0.965, hz + f / 2, matBenchFrame));             // Outer clamp lip
+        }
+      }
+
+      const px = (rxIn + rxOut) / 2;
+      // Helper: Round tapered ceramic/terracotta pot with soil & lush plant foliage
+      const addRoundPotPlant = (pz, potR, potH, potMat, plantType) => {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(potR, potR * 0.76, potH, 16), potMat);
+        pot.position.set(px, yTray + f + potH / 2, pz);
+        pot.castShadow = true;
+        root.add(pot);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(potR * 1.07, potR * 1.04, 0.022, 16), potMat);
+        rim.position.set(px, yTray + f + potH - 0.01, pz);
+        root.add(rim);
+        const soil = new THREE.Mesh(new THREE.CylinderGeometry(potR * 0.94, potR * 0.94, 0.012, 14), matSoil);
+        soil.position.set(px, yTray + f + potH - 0.012, pz);
+        root.add(soil);
+
+        const yTop = yTray + f + potH;
+        if (plantType === 'tall_shrub') {
+          // Tall leafy lime/calamansi shrub (like leftmost pot in user's photo!)
+          for (const [dx, dz, h, lean] of [[-0.015, 0.0, 0.44, 0.08], [0.015, 0.015, 0.36, -0.10], [0.0, -0.018, 0.30, 0.05]]) {
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, h, 6), matBrownPot);
+            stem.position.set(px + dx, yTop + h / 2, pz + dz);
+            stem.rotation.z = lean;
+            root.add(stem);
+          }
+          for (const [dx, dy, dz, r, m] of [
+            [0.02, 0.24, 0.02, 0.075, matLeafDeep], [-0.03, 0.32, -0.03, 0.080, matLeafBright],
+            [0.04, 0.38, 0.03, 0.085, matLeafBright], [-0.01, 0.45, 0.01, 0.075, matLeafBright],
+            [0.02, 0.16, -0.03, 0.062, matLeafDeep],
+          ]) {
+            const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m);
+            lf.position.set(px + dx, yTop + dy, pz + dz);
+            lf.scale.set(1.1, 0.72, 1.1);
+            root.add(lf);
+          }
+        } else if (plantType === 'flowering') {
+          // Compact lush white-flowering jasmine/wrightia (like 3rd pot in user's photo!)
+          for (const [dx, dy, dz, r, m] of [
+            [0, 0.08, 0, 0.075, matLeafDeep], [0.04, 0.14, 0.02, 0.068, matLeafBright],
+            [-0.03, 0.16, -0.02, 0.065, matLeafBright], [0.01, 0.21, 0.01, 0.058, matLeafBright],
+          ]) {
+            const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m);
+            lf.position.set(px + dx, yTop + dy, pz + dz);
+            root.add(lf);
+          }
+          for (const [fx, fy, fz] of [[0.04, 0.17, 0.05], [-0.03, 0.19, 0.03], [0.02, 0.24, -0.02]]) {
+            const fl = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), matFlowerWhite);
+            fl.position.set(px + fx, yTop + fy, pz + fz);
+            root.add(fl);
+          }
+        } else {
+          // Trailing leafy pothos / herb cluster (4th pot!)
+          for (const [dx, dy, dz, r, m] of [
+            [0, 0.06, 0, 0.072, matLeafDeep], [0.05, 0.08, 0.02, 0.058, matLeafBright],
+            [0.08, 0.02, 0.01, 0.048, matLeafBright], [-0.03, 0.11, -0.02, 0.056, matLeafBright],
+          ]) {
+            const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m);
+            lf.position.set(px + dx, yTop + dy, pz + dz);
+            root.add(lf);
+          }
+        }
+      };
+
+      // Pot 1 (North): Tall leafy shrub in classic terracotta pot
+      addRoundPotPlant(9.40, 0.095, 0.175, matTerracotta, 'tall_shrub');
+
+      // Pot 2 (Center-North): Rectangular ribbed brown trough planter with culinary herbs & bamboo stakes (matches photo!)
+      root.add(makeBox(px - 0.082, yTray + f, 9.56, px + 0.082, yTray + f + 0.145, 9.90, matBrownPot));
+      root.add(makeBox(px - 0.088, yTray + f + 0.132, 9.55, px + 0.088, yTray + f + 0.152, 9.91, matBrownPot));
+      root.add(makeBox(px - 0.074, yTray + f + 0.138, 9.57, px + 0.074, yTray + f + 0.148, 9.89, matSoil));
+      for (const sz of [9.62, 9.72, 9.83]) {
+        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.28, 6), matBenchWood);
+        stake.position.set(px, yTray + f + 0.26, sz);
+        root.add(stake);
+        const sprout = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 1), matLeafBright);
+        sprout.position.set(px + 0.012, yTray + f + 0.20, sz);
+        root.add(sprout);
+      }
+
+      // Pot 3 & Pot 4 (South): Two compact terracotta pots with blooming jasmine & trailing greenery!
+      addRoundPotPlant(10.07, 0.082, 0.145, matTerracotta, 'flowering');
+      addRoundPotPlant(10.30, 0.080, 0.140, matTerracotta, 'trailing');
+    }
+  }
   // Lift Lobby Floor (X = 15.05 .. 18.25, Z = 10.55 .. 19.65) + Connecting Spine to South Corridor
   root.add(makeBox(15.05, -0.08, 10.55, 18.25, -0.02, 19.65, matCorrFloor, false, true));
   root.add(makeBox(15.05, -0.08, 19.65, 16.55, -0.02, 21.75, matCorrFloor, false, true));
   // Wash Area Floor (X = 9.60 .. 15.05, Z = 13.45 .. 15.25) — slightly recessed 15 mm for drainage!
   root.add(makeBox(9.60, -0.08, 13.45, 15.05, -0.035, 15.25, matCorrFloor, false, true));
-  // South Common Corridor outside 2-Room Units (X = 6.95 .. 16.55, Z = 19.95 .. 21.75)
+  // South Common Corridor outside Units C & D (X = 6.95 .. 16.55, Z = 19.95 .. 21.75)
   root.add(makeBox(6.95, -0.08, 19.95, 16.55, -0.02, 21.75, matCorrFloor, false, true));
 
   // Corridor & Lobby Ceiling Slabs + HDB Ceiling Lights
@@ -282,9 +635,9 @@ export function buildStoreyCorridor(mats) {
     addCorrLight(lx, lz);
   }
 
-  // Open-Air Corridor Parapet Walls & Safety Railings
-  addParapetZ(9.174, 10.55, 8.92);    // West open edge of North Corridor
-  addParapetZ(9.174, 10.55, 18.18);   // East open breeze edge of North Corridor
+  // Open-Air Corridor Parapet Walls & Safety Railings (matching every open void on the Typical Storey plan!)
+  addParapetZ(9.174, 10.55, 8.92);    // West open edge of North Corridor (next to Unit A Kitchen SE corner)
+  addParapetZ(9.174, 10.55, 18.18);   // East open breeze edge of North Corridor (between Unit B Kitchen & Lift 1)
   addParapetZ(15.25, 19.95, 15.12);   // West parapet of Lift Lobby overlooking central airwell South of Wash Area
   addParapetZ(18.35, 19.65, 18.18);   // East return parapet South of Lift 3
   addParapetX(16.55, 18.25, 19.58);   // South-East lobby step parapet
@@ -297,7 +650,7 @@ export function buildStoreyCorridor(mats) {
   // ==========================================================================
   {
     const sx0 = 8.55, sx1 = 15.05, sz0 = 10.55, sz1 = 13.45;
-    // Stairwell enclosure walls: Solid North wall, South wall (shared w/ Wash Area),
+    // Stairwell enclosure walls: Solid North wall (facing Unit A/B corridor!), South wall (shared w/ Wash Area),
     // East wall facing Lift Lobby WITH fire-rated stairwell exit door (Z = 12.10..13.05)!
     addWall(sx0, sz0, sx1, sz0 + 0.16, matCorrWall);
     addWall(sx0, sz1 - 0.16, sx1, sz1, matCorrWall);
@@ -327,11 +680,11 @@ export function buildStoreyCorridor(mats) {
     exitSign.position.set(sx1 + 0.012, 2.28, 12.57);
     root.add(exitSign);
 
-    // Staircase Landing + Mid-Landing + 2 Crisp Flights of Concrete Steps + Center Rail!
-    root.add(makeBox(12.50, -0.08, sz0 + 0.16, sx1 - 0.16, -0.02, sz1 - 0.16, matStairStep, false, true));
-    root.add(makeBox(sx0 + 0.16, 1.24, sz0 + 0.16, 9.85, 1.32, sz1 - 0.16, matStairStep, false, true));
-    root.add(makeBox(sx0 + 0.16, -0.08, sz0 + 0.16, 12.50, -0.02, sz1 - 0.16, matEmptyFloor, false, true));
-    // North Flight (rising West to half-landing: 9 concrete steps!)
+    // Staircase Floor-20 East Landing + West Mid-Landing + 2 Crisp Flights of Concrete Steps + Center Rail!
+    root.add(makeBox(12.50, -0.08, sz0 + 0.16, sx1 - 0.16, -0.02, sz1 - 0.16, matStairStep, false, true)); // Storey Landing
+    root.add(makeBox(sx0 + 0.16, 1.24, sz0 + 0.16, 9.85, 1.32, sz1 - 0.16, matStairStep, false, true));     // Upper Half-Landing
+    root.add(makeBox(sx0 + 0.16, -0.08, sz0 + 0.16, 12.50, -0.02, sz1 - 0.16, matEmptyFloor, false, true)); // Base slab
+    // North Flight (rising West from Storey landing to half-landing: 9 concrete steps!)
     const nSteps = 9;
     const stepW = (12.50 - 9.85) / nSteps;
     const stepH = 1.32 / nSteps;
@@ -340,7 +693,7 @@ export function buildStoreyCorridor(mats) {
       const rx0 = rx1 - stepW;
       const ry = (i + 1) * stepH;
       root.add(makeBox(rx0, 0, sz0 + 0.16, rx1, ry, 11.96, matStairStep));
-      // South Flight (rising East from half-landing: 9 concrete steps!)
+      // South Flight (rising East from half-landing up toward Storey: 9 concrete steps!)
       const sxA = 9.85 + i * stepW;
       const sxB = sxA + stepW;
       const sy = 1.32 + (i + 1) * stepH;
@@ -409,7 +762,7 @@ export function buildStoreyCorridor(mats) {
     addWall(lx0, 15.68, lx1, 15.82, matExtFacade);
     addCorrCeiling(lx0, 10.55, lx1, 18.35);
 
-    // West Lift Lobby Front Wall with 3 Stainless-Steel Double Sliding Lift Doors + Floor "20" Indicators + Call Buttons!
+    // West Lift Lobby Front Wall with 3 Stainless-Steel Double Sliding Lift Doors + Floor Indicators + Call Buttons!
     const liftCentersZ = [11.85, 14.45, 17.05];
     const liftOpenings = liftCentersZ.map((cz) => ({ start: cz - 0.56, end: cz + 0.56, y0: 0, y1: 2.12 }));
     addWallZ(10.55, 18.35, lx0, lx0 + 0.20, matCorrWall, liftOpenings);
@@ -426,7 +779,7 @@ export function buildStoreyCorridor(mats) {
       // Brushed stainless double center-parting lift doors + crisp center seam
       root.add(makeBox(lx0 + 0.06, 0.005, cz - 0.55, lx0 + 0.12, 2.11, cz - 0.005, matLiftSteel));
       root.add(makeBox(lx0 + 0.06, 0.005, cz + 0.005, lx0 + 0.12, 2.11, cz + 0.55, matLiftSteel));
-      // Illuminated Lift Transom Indicator above each lift door!
+      // Illuminated "20" Floor Indicator Transom above each lift door!
       const ind = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), floorIndMat);
       ind.rotation.y = -Math.PI / 2;
       ind.position.set(lx0 - 0.025, 2.34, cz);
@@ -440,7 +793,7 @@ export function buildStoreyCorridor(mats) {
       }
     });
 
-    // Clean Anonymized Lobby Feature Sign on the Lift Lobby Wall!
+    // Large Modern HDB Lobby Feature Graphic ("LIFT LOBBY · BLOCK") on the Lift Lobby Wall!
     const lobbySignMat = new THREE.MeshBasicMaterial({
       map: makeSignTexture('LIFT LOBBY', 'COMMON CORRIDOR', '#1e293b', '#f8fafc', '#38bdf8'),
       clippingPlanes: clip,
@@ -452,10 +805,11 @@ export function buildStoreyCorridor(mats) {
   }
 
   // ==========================================================================
-  // 6. MIRROR NEIGHBOUR 4-ROOM UNIT (UNIT B — PERIMETER SHELL ONLY, EMPTY INSIDE!)
+  // 6. UNIT Unit B (4-ROOM MIRROR OF Unit A — PERIMETER SHELL ONLY, EMPTY INSIDE!)
+  //    Exact mirror across shared party wall X_SYM = 12.718 -> X = 12.718 .. 25.436
   // ==========================================================================
   {
-    const M = 25.436;
+    const M = 25.436; // x_mirror = M - x_unitA
     // Bare concrete floor slabs inside Unit B (completely empty interior!)
     root.add(makeBox(M - 12.718, -0.06, 1.370, M - 9.236, 0.0, 7.920, matEmptyFloor, false, true)); // Living, Foyer & Shelter zone
     root.add(makeBox(M - 9.236, -0.06, 0.000, M - 0.000, 0.0, 4.750, matEmptyFloor, false, true));  // 3 Bedrooms + Corridor zone
@@ -495,10 +849,10 @@ export function buildStoreyCorridor(mats) {
     // South Shelter Wall + Main Entrance Wall with Opening (X = 14.780..16.034)
     addWall(M - 12.718, 7.652, M - 10.940, 7.920, matExtFacade);
     addWallX(M - 10.940, M - 9.234, 7.562, 7.920, matCorrWall, [
-      { start: M - 10.656, end: M - 9.402, y0: 0, y1: 2.14 }, // Unit B Main Entrance Opening
+      { start: M - 10.656, end: M - 9.402, y0: 0, y1: 2.14 }, // Unit B Main Entrance Opening!
     ]);
 
-    // Unit B Standard Main Door + Standard Metal Gate
+    // Unit B Standard Main Door + Standard Metal Gate (Big leaf on West/Left, Small leaf on East/Right — exact mirror!)
     addStandardMainDoorAndGate({
       x0: M - 10.656, x1: M - 9.402,
       zWall0: 7.562, zWall1: 7.920,
@@ -515,7 +869,10 @@ export function buildStoreyCorridor(mats) {
   }
 
   // ==========================================================================
-  // 7. NEIGHBOUR 2-ROOM FLEXI SHELLS (UNITS C & D — EMPTY INSIDE + STANDARD DOORS)
+  // 7. UNIT Unit C (WEST) & UNIT Unit D (EAST) — 2-ROOM FLEXI TYPE 2 SHELLS
+  //    Strictly scaled from Typical Storey plan:
+  //    Shared center party wall at X_2R = 11.15; Total span X = 3.65 .. 18.65 (7.50 m each!)
+  //    Depth Z = 21.65 .. 29.05 (7.40 m deep!), completely empty inside + standard main door & gate!
   // ==========================================================================
   {
     const build2RoomShell = ({ isWest, unitLabel }) => {
@@ -530,6 +887,7 @@ export function buildStoreyCorridor(mats) {
       addCorrCeiling(x0, zN, x1, zS);
 
       // Doorway opening along North corridor wall (Z = 21.65..21.95):
+      // Unit C door X = 7.45..8.55; Unit D door X = 13.75..14.85!
       const doorX0 = isWest ? 7.45 : 13.75;
       const doorX1 = isWest ? 8.55 : 14.85;
 
@@ -537,7 +895,7 @@ export function buildStoreyCorridor(mats) {
       addWallX(x0, x1, zN, zN + 0.28, matCorrWall, [
         { start: doorX0, end: doorX1, y0: 0, y1: 2.14 },
       ]);
-      // Outer Side Wall
+      // Outer Side Wall (West for Unit C, East for Unit D)
       if (isWest) addWall(x0, zN, x0 + 0.24, zS, matExtFacade);
       else addWall(x1 - 0.24, zN, x1, zS, matExtFacade);
       // South Exterior Facade Wall with standard Bedroom & Living W1 windows
@@ -560,7 +918,7 @@ export function buildStoreyCorridor(mats) {
       });
     };
 
-    // Shared center party wall between 2-Room Units
+    // Shared center party wall between Unit C & Unit D
     addWall(11.03, 21.65, 11.27, 29.05, matExtFacade);
     build2RoomShell({ isWest: true, unitLabel: 'UNIT C' });
     build2RoomShell({ isWest: false, unitLabel: 'UNIT D' });

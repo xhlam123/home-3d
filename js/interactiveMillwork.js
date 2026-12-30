@@ -2085,6 +2085,84 @@ export function buildInteractiveMillwork(mats, circuits = null) {
   }
 
   // ==========================================================================
+  // 9B. SERVICE YARD CORNER ROBOT VACUUM ALL-IN-ONE BASE STATION
+  //     Tucked cleanly into the North-East Corner of the Service Yard (X = 5.19..5.60, Z = 6.67..7.18)!
+  //     - Backed against Bath 2's solid North wall (Z = 6.661) & beside the East half-wall (X = 5.635, H = 915 mm)
+  //     - 100% clear of Bifold Door (Z = 7.26..8.20, 80 mm North clearance!), Flippable Coffee Counter & Bar Chair!
+  //     - Faces South (+Z) so robot vacuum rolls straight out into aisle and through the bifold doorway into Kitchen/Living!
+  // ==========================================================================
+  {
+    const g = new THREE.Group();
+    const cx = 5.395; // Centered neatly in North-East corner (X = 5.195..5.595 -> 400 mm W, 40 mm crisp shadow gap off East wall!)
+    const wallZ = 6.668;
+    const dockW = 0.400; // 400 mm flagship All-in-One Omni Base Station width
+    const dockD = 0.340; // 340 mm main tower depth (Z = 6.668..7.008)
+    const dockH = 0.560; // 560 mm tower height (sits cleanly 355 mm below East fixed glass sill at 915 mm!)
+    const bayH = 0.135;  // Open lower robot docking & mop-washing garage height
+
+    const bodyWhite = mats.carpentryWhite;
+    const trimDark = mats.carpentryCharcoal;
+    const black = mats.matteBlack;
+    const chrome = mats.brushedSteel;
+
+    // Wall-mounted Waterproof 13A Power Socket & Slim Cord behind/beside Dock on North Wall (Z = 6.661)
+    g.add(box(cx - 0.25, 0.34, wallZ - 0.007, cx - 0.16, 0.43, wallZ + 0.012, bodyWhite));
+    g.add(box(cx - 0.235, 0.365, wallZ + 0.010, cx - 0.175, 0.405, wallZ + 0.018, trimDark));
+
+    // A) Main All-in-One Self-Emptying & Auto-Mop-Washing Dock Tower (Roborock / Dreame Flagship Aesthetic!)
+    //    Solid back & side cheek walls forming the recessed lower robot docking bay (Y = 0.02..0.135)
+    g.add(box(cx - dockW / 2, 0.0, wallZ, cx + dockW / 2, 0.022, wallZ + dockD, trimDark)); // Weighted base plate
+    g.add(box(cx - dockW / 2, 0.022, wallZ, cx + dockW / 2, dockH, wallZ + 0.085, bodyWhite)); // Rear tower core
+    g.add(box(cx - dockW / 2, 0.022, wallZ, cx - dockW / 2 + 0.036, bayH, wallZ + dockD, bodyWhite)); // West bay cheek
+    g.add(box(cx + dockW / 2 - 0.036, 0.022, wallZ, cx + dockW / 2, bayH, wallZ + dockD, bodyWhite)); // East bay cheek
+    // Upper Main Housing (Clean Water Tank + Dirty Water Tank + Auto-Empty Dust Bag Compartment, Y = 0.135..0.545)
+    g.add(box(cx - dockW / 2, bayH, wallZ, cx + dockW / 2, dockH - 0.014, wallZ + dockD, bodyWhite));
+    // Flush Top Water-Tank Access Lid with subtle dark perimeter reveal seam
+    g.add(box(cx - dockW / 2 + 0.006, dockH - 0.016, wallZ + 0.006, cx + dockW / 2 - 0.006, dockH - 0.008, wallZ + dockD - 0.006, trimDark, false, false));
+    g.add(box(cx - dockW / 2 + 0.004, dockH - 0.008, wallZ + 0.004, cx + dockW / 2 - 0.004, dockH, wallZ + dockD - 0.004, bodyWhite));
+    // Front Sculpted Vertically-Ribbed Dust-Bag Cover Plate + Subtle Champagne/Silver Accent Strip + Soft White Status LED!
+    const frontZ = wallZ + dockD;
+    g.add(box(cx - dockW / 2 + 0.018, bayH + 0.018, frontZ - 0.004, cx + dockW / 2 - 0.018, dockH - 0.065, frontZ + 0.008, mats.travertine));
+    for (let rx = cx - 0.155; rx <= cx + 0.156; rx += 0.024) {
+      g.add(box(rx - 0.003, bayH + 0.024, frontZ + 0.006, rx + 0.003, dockH - 0.072, frontZ + 0.012, bodyWhite, false, false));
+    }
+    // Sleek dark horizontal IR docking sensor & status light strip right above the docking bay
+    g.add(box(cx - dockW / 2 + 0.016, bayH + 0.002, frontZ - 0.002, cx + dockW / 2 - 0.016, bayH + 0.018, frontZ + 0.009, black, false, false));
+    g.add(box(cx - 0.036, dockH - 0.044, frontZ - 0.001, cx + 0.036, dockH - 0.036, frontZ + 0.008, mats.warmLed, false, false)); // Soft standby LED bar
+
+    // B) Dark Sloped Entry / Mop-Wash Boarding Ramp extending South to Z = 7.175 (85 mm clear of Bifold Door at Z = 7.26!)
+    const rampZ0 = frontZ;
+    const rampZ1 = frontZ + 0.165; // Ends at Z = 7.173 m!
+    g.add(box(cx - dockW / 2 + 0.006, 0.0, rampZ0, cx + dockW / 2 - 0.006, 0.014, rampZ1 - 0.035, trimDark, false, true));
+    g.add(box(cx - dockW / 2 + 0.010, 0.0, rampZ1 - 0.035, cx + dockW / 2 - 0.010, 0.007, rampZ1, trimDark, false, true));
+    // Tactile wheel traction ridges on ramp
+    for (const rSide of [-0.115, 0.115]) {
+      for (let rz = rampZ0 + 0.022; rz <= rampZ1 - 0.022; rz += 0.022) {
+        g.add(box(cx + rSide - 0.028, 0.013, rz - 0.003, cx + rSide + 0.028, 0.017, rz + 0.003, black, false, false));
+      }
+    }
+
+    // C) Docked Round Flagship LiDAR Robot Vacuum (Ø350 mm x 94 mm, nestled cleanly on the docking tray!)
+    const vacR = 0.172;
+    const vacZ = frontZ - 0.015; // Half tucked into auto-wash bay, half proudly visible on ramp (extends to Z = 7.165!)
+    const vacY0 = 0.018;
+    // Lower charcoal shock-absorbing bumper skirt + outer chassis
+    g.add(cyl(vacR, vacR, 0.056, cx, vacY0 + 0.028, vacZ, trimDark, 28));
+    // Sleek matte warm-white top cover disc with brushed metallic trim bezel
+    g.add(cyl(vacR - 0.006, vacR - 0.002, 0.024, cx, vacY0 + 0.068, vacZ, bodyWhite, 28));
+    g.add(cyl(vacR - 0.016, vacR - 0.016, 0.004, cx, vacY0 + 0.081, vacZ, chrome, 28));
+    // Signature raised 360° LDS LiDAR laser navigation turret on top
+    g.add(cyl(0.048, 0.050, 0.020, cx, vacY0 + 0.090, vacZ - 0.015, black, 20));
+    g.add(cyl(0.044, 0.044, 0.006, cx, vacY0 + 0.101, vacZ - 0.015, bodyWhite, 20));
+    // Front AI obstacle-avoidance camera window facing South (+Z)
+    g.add(box(cx - 0.036, vacY0 + 0.016, vacZ + vacR - 0.006, cx + 0.036, vacY0 + 0.044, vacZ + vacR + 0.004, black, false, false));
+    // Subtle glowing power button ring on front top deck
+    g.add(cyl(0.011, 0.011, 0.004, cx, vacY0 + 0.082, vacZ + 0.095, mats.warmLed, 14));
+
+    register('Service Yard Robot Vacuum Base Station', 'Appliances', 'Service Yard', g);
+  }
+
+  // ==========================================================================
   // 10. BEDROOM 3 INTERACTIVE 3-STAGE PRIVACY BLINDS ON L-SHAPED FIXED GLASS PANEL
   //     Covers BOTH East arm (behind Sofa: X=9.14, Z=2.34..3.48) and South arm (Corridor: Z=3.49, X=7.53..9.14)
   //     3-Click Interaction:
@@ -2738,7 +2816,7 @@ export function buildInteractiveMillwork(mats, circuits = null) {
   }
 
   // ==========================================================================
-  // 12. DEDICATED HDB BTO DB BOX & FOYER UTILITY CABINET
+  // 12. DEDICATED HDB 4-Room HDB DB BOX & FOYER UTILITY CABINET
   //     Exact SketchUp Recess right beside Big Main Door: X = 10.703..10.940, Z = 6.865..7.562 (697 W x 237 D!)
   //     - Upper Bay (Y=1.05..2.18 m): HDB Electrical Distribution Board (MCB/ELCB breakers), OpenNet Fibre TP & Wi-Fi Router!
   //     - Lower Bay (Y=0.06..1.04 m): Foyer storage for bike floor pump, cycling helmet & umbrellas!
@@ -2844,7 +2922,7 @@ export function buildInteractiveMillwork(mats, circuits = null) {
     addFlutedDbDoor('foyer_db_low_n', 'Under-DB Slanted Shoe Door (Left)', dz0 + 0.002, 0.062, 1.045, halfW, 1, -95);
     addFlutedDbDoor('foyer_db_low_s', 'Under-DB Slanted Shoe Door (Right)', dz1 - 0.002, 0.062, 1.045, halfW, -1, 95);
 
-    register('HDB Dedicated DB Box & Slanted Shoe Cabinet', 'Architecture & Millwork', 'Foyer / Entrance', g);
+    register('HDB 4-Room HDB Dedicated DB Box & Slanted Shoe Cabinet', 'Architecture & Millwork', 'Foyer / Entrance', g);
   }
 
   // ==========================================================================

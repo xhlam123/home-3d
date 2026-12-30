@@ -76,7 +76,7 @@ function buildHdb3x3WindowX(x0, x1, zCenter, y0, y1, mats) {
   return grp;
 }
 
-// Bath / WC 1: Interactive 2-Piece HDB Window (Matches actual HDB BTO design!)
+// Bath / WC 1: Interactive 2-Piece HDB Window (Matches actual 4-Room HDB BTO photos!)
 // - Top piece (Y=1.88..2.20): Top-hung outward-tilting awning transom (opens outward +Z from bottom)
 // - Bottom piece (Y=1.00..1.88): Side-hung outward-swinging casement sash (hinged East, swings outward +Z onto Air-Con Ledge)
 function buildInteractiveBath1Window(x0, x1, zCenter, y0, y1, mats, doors) {
@@ -1253,7 +1253,7 @@ export function buildArchitecture(mats, circuits = null) {
   register('Bomb Shelter Feature Carpentry & Mirror', 'Architecture & Millwork', 'Household Shelter', shelterCarpentry, false);
 
   // --------------------------------------------------------------------------
-  // 6. EXACT HDB BTO WINDOWS (7 Windows Only!)
+  // 6. EXACT SKETCHUP & HDB 4-Room HDB WINDOWS (7 Windows Only!)
   //    - 4x HDB 3x3 grid windows (Main Bed, Bed 2, Bed 3, Living)
   //    - Bath 1: Interactive 2-piece window (upper top-hung transom + lower side-hung casement)
   //    - Bath 2: Interactive 1-piece top-hung awning window (opens outwards from bottom)
@@ -1434,9 +1434,9 @@ export function buildArchitecture(mats, circuits = null) {
   register('Interactive Interior & Shelter Doors', 'Architecture & Millwork', 'Whole Unit', doorsGroup, true);
 
   // --------------------------------------------------------------------------
-  // 8. HDB BTO CEILING, L-BOX COVE & ARCHITECTURAL LIGHTING
+  // 8. HDB BTO 4-Room HDB CEILING, L-BOX COVE & ARCHITECTURAL LIGHTING
   //    (Toggleable via 'O' key or 'Ceiling O' toolbar button for top-down viewing!)
-  //    Official HDB BTO Specifications & Regulations Applied:
+  //    Official HDB BTO 4-Room HDB Specifications & Regulations Applied:
   //    - Structural RC ceiling underside at exact 2,600 mm (Y = 2.600..2.700 m)
   //    - False ceiling / perimeter L-box coves strictly preserve >= 2,400 mm clear
   //      headroom (built at Y = 2.460..2.600 m -> 2,460 mm clear headroom!)
@@ -1857,7 +1857,209 @@ export function buildArchitecture(mats, circuits = null) {
       regAnchor('kitchen_track', [hd.x, H - 0.10, trackZ], 0.16);
     }
   }
-  addSurfaceSpot(4.95, 7.78, 0.046, 0.085, mats.carpentryWhite, 'yard_light'); // Service Yard light
+  // 4B) Service Yard Ceiling-Mounted Interactive Automated Laundry Rack (Steigen/GoodWife Style!)
+  //     - Mounted flush to the 2,600 mm Service Yard ceiling (X = 4.94, Z = 6.82..8.06 — clears North wall, Tall Cabinet & Bifold Door!)
+  //     - Houses the integrated wide frosted Service Yard LED Light Panel (still controlled by the wall switch 'yard_light'!)
+  //     - Click ANYWHERE on the rack to smoothly lower it 920 mm down to ergonomic loading height (Y = 1.49 m) and click again to raise!
+  //     - Mechanically accurate dual 2-stage X-scissor pantograph lift arms + 4 stainless hoisting cables + 4 anodized drying poles!
+  {
+    const rackRoot = new THREE.Group();
+    const rackX = 4.94;
+    const rackZ = 7.44; // Centered cleanly between North wall (6.661) & South cabinetry (8.215)!
+    const yHostBot = H - 0.082; // 2.518 m ceiling host underside
+    const hStowed = 0.108;      // Carriage at Y = 2.410 m when stowed flush near ceiling
+    const hLowered = 1.028;     // Carriage at Y = 1.490 m when lowered (920 mm travel -> ergonomic chest height!)
+    const armLen = 0.56;        // Exact length of each X-scissor link bar
+    rackRoot.position.set(rackX, yHostBot, rackZ);
+
+    const hostMat = mats.carpentryWhite;
+    const trimMat = mats.matteBlack;
+    const poleMat = mats.brushedSteel;
+    const accentMat = mats.carpentryCharcoal;
+
+    // A) Sleek Ceiling-Mounted Motorized Host Body (320 mm W x 1,240 mm L x 82 mm H, flush at Y = 2.518..2.600 m!)
+    rackRoot.add(makeBox(-0.160, 0.000, -0.620, 0.160, 0.082, 0.620, hostMat, true, true));
+    // Recessed dark-graphite bevel trim ring around bottom edge of host
+    rackRoot.add(makeBox(-0.164, 0.000, -0.624, 0.164, 0.014, 0.624, trimMat, false, true));
+    // Dual Solar-Heat / Warm-Air Drying Blower Louver Grilles at North & South ends of host
+    for (const endSign of [-1, 1]) {
+      const gz = endSign * 0.44;
+      rackRoot.add(makeBox(-0.110, -0.003, gz - 0.110, 0.110, 0.002, gz + 0.110, accentMat, false, false));
+      for (let s = -0.085; s <= 0.086; s += 0.034) {
+        rackRoot.add(makeBox(-0.095, -0.005, gz + s - 0.006, 0.095, -0.001, gz + s + 0.006, trimMat, false, false));
+      }
+    }
+    // Integrated Wide Frosted LED Ceiling Light Panel in center of host (wired directly to 'yard_light' switch!)
+    const rackLedPanel = makeBox(-0.105, -0.005, -0.275, 0.105, 0.002, 0.275, mats.warmLed, false, false);
+    rackRoot.add(rackLedPanel);
+    regEmissive('yard_light', rackLedPanel);
+    addLightHalo(rackX, yHostBot - 0.03, rackZ, 0.48, 'yard_light');
+    regAnchor('yard_light', [rackX, yHostBot - 0.02, rackZ], 0.34);
+
+    // Subtle status indicator LED dot on front face of host
+    rackRoot.add(makeBox(-0.030, 0.022, -0.626, 0.030, 0.032, -0.620, mats.warmLed, false, false));
+
+    // B) Mechanically Linked Dual 2-Stage X-Scissor Pantograph Lift Arms (West & East sides, X = ±0.145 m)
+    const scissorSets = [];
+    for (const side of [-1, 1]) {
+      const sx = side * 0.145;
+      const makeArm = (xOff) => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.018, armLen), poleMat);
+        bar.position.x = sx + xOff;
+        bar.castShadow = true;
+        rackRoot.add(bar);
+        return bar;
+      };
+      const upA = makeArm(-0.006);
+      const upB = makeArm(0.006);
+      const loC = makeArm(-0.006);
+      const loD = makeArm(0.006);
+      // Pivot joint pins
+      const makePin = () => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.026, 10), trimMat);
+        p.rotation.z = Math.PI / 2;
+        p.position.x = sx;
+        rackRoot.add(p);
+        return p;
+      };
+      scissorSets.push({
+        upA, upB, loC, loD,
+        pinUp: makePin(),
+        pinLo: makePin(),
+        pinMidN: makePin(),
+        pinMidS: makePin(),
+      });
+    }
+
+    // C) 4 Stainless Steel Hoisting Cables connecting motorized host drums straight down to drying carriage
+    const hoistCables = [];
+    const cableGeo = new THREE.CylinderGeometry(0.0022, 0.0022, 1.0, 8);
+    for (const cx of [-0.155, 0.155]) {
+      for (const cz of [-0.47, 0.47]) {
+        const cable = new THREE.Mesh(cableGeo, poleMat);
+        cable.position.set(cx, -hStowed / 2, cz);
+        cable.scale.y = hStowed;
+        rackRoot.add(cable);
+        hoistCables.push(cable);
+      }
+    }
+
+    // D) Lowerable 4-Pole Anodized Drying Carriage (Width 540 mm across X: ±0.27 m; Length 1,360 mm along Z: ±0.68 m)
+    //    Clears West window wall (375 mm), East wall (425 mm), & folded Bifold Door (48 mm clear even when fully lowered!)
+    const carriage = new THREE.Group();
+    carriage.position.y = -hStowed;
+    rackRoot.add(carriage);
+
+    // 2 Sleek Anodized Transverse Crossbars + Matte-Black End Caps (at Z = ±0.47 m)
+    for (const cz of [-0.47, 0.47]) {
+      carriage.add(makeBox(-0.275, -0.014, cz - 0.016, 0.275, 0.014, cz + 0.016, trimMat, true, true));
+      // Longitudinal scissor slider channel rail under each side
+      carriage.add(makeBox(-0.155, 0.006, -0.34, -0.135, 0.022, 0.34, accentMat, false, false));
+      carriage.add(makeBox(0.135, 0.006, -0.34, 0.155, 0.022, 0.34, accentMat, false, false));
+    }
+    // 4 Parallel Brushed-Silver Drying Poles (Outer 2 clothes hanger poles w/ windproof notch rings + Inner 2 quilt/towel poles!)
+    const poleXs = [-0.265, -0.092, 0.092, 0.265];
+    for (const px of poleXs) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.36, 16), poleMat);
+      pole.rotation.x = Math.PI / 2;
+      pole.position.set(px, -0.012, 0);
+      pole.castShadow = true;
+      carriage.add(pole);
+      // Matte-black rounded end caps on North & South tips of each pole
+      for (const endZ of [-0.685, 0.685]) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.022, 12), trimMat);
+        cap.rotation.x = Math.PI / 2;
+        cap.position.set(px, -0.012, endZ);
+        carriage.add(cap);
+      }
+    }
+    // Subtle Horizontal Clip-Bar Rails between inner poles for socks / small delicates
+    for (const cz of [-0.24, 0.0, 0.24]) {
+      carriage.add(makeBox(-0.092, -0.015, cz - 0.004, 0.092, -0.009, cz + 0.004, trimMat, false, false));
+    }
+
+    // Tasteful Modern-Luxury Laundry Props (2 Draped Neutral Spa Towels + 3 Slim Matte-Black Clothes Hangers)
+    // Compact drop (~340 mm below poles -> clears head height at Y=2.07 m when stowed & clears 0.98 m coffee bar when lowered!)
+    const addDrapedTowel = (px, pz, lenZ, dropH, mat) => {
+      carriage.add(makeBox(px - 0.019, -0.022, pz - lenZ / 2, px + 0.019, 0.004, pz + lenZ / 2, mat, true, true)); // Fold over pole
+      carriage.add(makeBox(px - 0.021, -dropH, pz - lenZ / 2, px - 0.011, -0.012, pz + lenZ / 2, mat, true, true));
+      carriage.add(makeBox(px + 0.011, -dropH + 0.018, pz - lenZ / 2, px + 0.021, -0.012, pz + lenZ / 2, mat, true, true));
+    };
+    addDrapedTowel(-0.265, -0.24, 0.34, 0.32, mats.bedLinenWhite);  // Crisp ivory spa towel on outer West pole
+    addDrapedTowel(-0.265,  0.18, 0.30, 0.29, mats.carpentryTaupe); // Warm taupe hand towel on outer West pole
+
+    // 3 Slim Matte-Black Hangers along inner East pole (X = +0.092 -> world X=5.032, stays 100% clear of open Bifold Door!)
+    for (const [hz, hasShirt] of [[-0.36, true], [-0.12, false], [0.08, false]]) {
+      const hGrp = new THREE.Group();
+      hGrp.position.set(0.092, -0.012, hz);
+      // Hook neck + angled shoulders + bottom trouser bar (hanging across X so shirts face North/South cleanly!)
+      hGrp.add(makeBox(-0.004, -0.065, -0.004, 0.004, 0.008, 0.004, trimMat, false, false));
+      const sL = makeBox(-0.095, -0.005, -0.004, 0.095, 0.005, 0.004, trimMat, false, false);
+      sL.position.set(-0.082, -0.088, 0); sL.rotation.z = 0.28; hGrp.add(sL);
+      const sR = makeBox(-0.095, -0.005, -0.004, 0.095, 0.005, 0.004, trimMat, false, false);
+      sR.position.set(0.082, -0.088, 0); sR.rotation.z = -0.28; hGrp.add(sR);
+      hGrp.add(makeBox(-0.172, -0.118, -0.004, 0.172, -0.110, 0.004, trimMat, false, false));
+      if (hasShirt) {
+        // Neat tailored warm-sage cotton tee hanging cleanly on hanger (compact 330 mm height)
+        hGrp.add(makeBox(-0.145, -0.355, -0.018, 0.145, -0.092, 0.018, mats.carpentrySage, true, true));
+        hGrp.add(makeBox(-0.195, -0.195, -0.016, -0.135, -0.102, 0.016, mats.carpentrySage, true, true));
+        hGrp.add(makeBox(0.135, -0.195, -0.016, 0.195, -0.102, 0.016, mats.carpentrySage, true, true));
+      }
+      carriage.add(hGrp);
+    }
+
+    // Update exact scissor pantograph kinematics & cable lengths for any progress p in [0, 1]
+    const applyRackProgress = (p) => {
+      const h = THREE.MathUtils.lerp(hStowed, hLowered, p);
+      const hStage = h / 2;
+      const sinT = THREE.MathUtils.clamp(hStage / armLen, 0.02, 0.995);
+      const theta = Math.asin(sinT);
+      const wZ = Math.sqrt(Math.max(0.0001, armLen * armLen - hStage * hStage));
+
+      carriage.position.y = -h;
+      for (const c of hoistCables) {
+        c.position.y = -h / 2;
+        c.scale.y = h;
+      }
+      for (const s of scissorSets) {
+        s.upA.position.y = -hStage * 0.5;
+        s.upA.rotation.x = theta;
+        s.upB.position.y = -hStage * 0.5;
+        s.upB.rotation.x = -theta;
+
+        s.loC.position.y = -hStage * 1.5;
+        s.loC.rotation.x = theta;
+        s.loD.position.y = -hStage * 1.5;
+        s.loD.rotation.x = -theta;
+
+        s.pinUp.position.set(s.pinUp.position.x, -hStage * 0.5, 0);
+        s.pinLo.position.set(s.pinLo.position.x, -hStage * 1.5, 0);
+        s.pinMidN.position.set(s.pinMidN.position.x, -hStage, -wZ * 0.5);
+        s.pinMidS.position.set(s.pinMidS.position.x, -hStage, wZ * 0.5);
+      }
+    };
+    applyRackProgress(0);
+
+    // Tag entire rack (host, scissor arms, poles, towels) so clicking ANY part smoothly raises/lowers it!
+    rackRoot.traverse((ch) => { if (ch.isMesh) ch.userData.doorId = 'yard_auto_laundry_rack'; });
+    ceilingGroup.add(rackRoot);
+
+    doors.push({
+      id: 'yard_auto_laundry_rack',
+      name: 'Automated Ceiling Laundry Rack',
+      room: 'Service Yard',
+      type: 'expandable_table', // Smooth 0..1 eased motion in app.js animation loop!
+      isOpen: false,
+      progress: 0,
+      get hint() {
+        return this.isOpen
+          ? 'Click to RAISE Automated Laundry Rack back to ceiling'
+          : 'Click to LOWER Automated Laundry Rack (drops 920 mm to loading height)';
+      },
+      toggle() { this.isOpen = !this.isOpen; },
+      applyProgress: applyRackProgress,
+    });
+  }
 
   // Interactive 16" Matte-Black & Walnut 3-Blade Oscillating Corner Ceiling Fan (exact match to user's attached photo!)
   // Mounted at X = 5.96, Z = 6.96 (just above the Kitchen-to-Service-Yard fixed glass panel Z=6.66..7.26!)
@@ -1974,7 +2176,7 @@ export function buildArchitecture(mats, circuits = null) {
   addDownlight(7.15, 0.92, 0.044, mats.carpentryWhite, H, 'bed3_desk_lights'); // Bedroom 3 PC desk spotlight
   addDownlight(8.30, 0.92, 0.044, mats.carpentryWhite, H, 'bed3_desk_lights'); // Bedroom 3 Laptop desk spotlight
 
-  // 6) Bath / WC 1 & Bath / WC 2 — Authentic HDB BTO PBU L-Shaped Partial Ceiling Box-Ups
+  // 6) Bath / WC 1 & Bath / WC 2 — Authentic 4-Room HDB HDB BTO PBU L-Shaped Partial Ceiling Box-Ups
   //    Upgraded with Smooth Backlit Frosted Acrylic Diffuser Panels + Warm Concealed LED Lighting!
   {
     const yBoxBot = 2.300;
