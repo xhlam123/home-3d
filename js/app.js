@@ -8,6 +8,7 @@ import { createMaterialLibrary, createContactShadowTexture } from './materials.j
 import { buildArchitecture } from './architecture.js';
 import { buildInteractiveMillwork } from './interactiveMillwork.js';
 import { createCircuitManager, buildLegrandSwitches } from './switches.js';
+import { buildStoreyCorridor } from './corridor.js';
 
 // ============================================================================
 // State & Configuration (View-Only + Handphone-Friendly Edition)
@@ -23,6 +24,7 @@ const state = {
   ceilingInOrbit: false,   // Open dollhouse on first load in Orbit so rooms are immediately visible!
   ceilingInWalk: true,     // Full HDB ceiling, coves, fans & backlit bath ceilings when walking inside!
   showCeiling: false,
+  showCorridor: false,
   airconFocus: false,
   showRoomLabels: true,
   showFloorplanOverlay: false,
@@ -541,6 +543,8 @@ let ceilingEntry = null;
 let airconCtrl = null;
 let circuitMgr = null;
 let switchSys = null;
+let corridorSys = null;
+const corridorLights = [];
 const airconLabelsGroup = new THREE.Group();
 airconLabelsGroup.visible = false;
 scene.add(airconLabelsGroup);
@@ -562,6 +566,23 @@ async function initHouseModel() {
     const arch = buildArchitecture(mats, circuitMgr);
     const millwork = buildInteractiveMillwork(mats, circuitMgr);
     switchSys = buildLegrandSwitches(mats, circuitMgr);
+    corridorSys = buildStoreyCorridor(mats);
+    corridorSys.group.visible = state.showCorridor;
+    modelRoot.add(corridorSys.group);
+    corridorSys.group.traverse((ch) => { if (ch.isMesh) raycastMeshes.push(ch); });
+    for (const [cx, cy, cz, inten, dist] of [
+      [10.80, 2.35,  9.45, 0.85, 8.5],
+      [15.60, 2.35,  9.55, 0.85, 8.5],
+      [16.65, 2.35, 13.80, 0.95, 10.0],
+      [16.65, 2.35, 17.80, 0.85, 9.0],
+      [12.30, 2.35, 14.35, 0.72, 6.5],
+      [11.20, 2.35, 20.85, 0.85, 9.5],
+    ]) {
+      const cpl = new THREE.PointLight(0xfff1dc, 0, dist, 1.65);
+      cpl.position.set(cx, cy, cz);
+      scene.add(cpl);
+      corridorLights.push({ light: cpl, baseIntensity: inten });
+    }
     scene.add(switchSys.highlightGroup);
     state.doors = [...arch.doors, ...millwork.doors];
     state.doors.forEach((d) => state.doorById.set(d.id, d));
@@ -923,6 +944,9 @@ function animateCameraTo(toPos, toTarget, duration = 650) {
 function jumpToRoom(roomId) {
   const room = ROOMS.find((r) => r.id === roomId);
   if (!room) return;
+  if (roomId === 'corridor_common' && !state.showCorridor) {
+    toggleCorridor(true);
+  }
   state.activeRoomId = roomId;
   document.querySelectorAll('.room-btn, .mroom-pill').forEach((b) => b.classList.toggle('active', b.dataset.room === roomId));
   // Auto-collapse sidebar drawer on phones after picking a room so the user immediately sees the room!
@@ -1473,6 +1497,9 @@ function syncCeilingVisibility() {
   state.showCeiling = effectiveVisible;
   ceilingEntry.visible = effectiveVisible;
   ceilingEntry.pivot.visible = effectiveVisible;
+  if (corridorSys && corridorSys.ceilingGroup) {
+    corridorSys.ceilingGroup.visible = effectiveVisible;
+  }
   const btn = document.getElementById('btn-ceiling');
   if (btn) btn.classList.toggle('active', effectiveVisible);
   const chk = document.getElementById('chk-ceiling');
@@ -1484,6 +1511,22 @@ function toggleCeiling(forceVal) {
   if (state.mode === 'walk') state.ceilingInWalk = next;
   else state.ceilingInOrbit = next;
   syncCeilingVisibility();
+}
+
+function toggleCorridor(forceVal) {
+  state.showCorridor = forceVal !== undefined ? forceVal : !state.showCorridor;
+  if (corridorSys) {
+    corridorSys.group.visible = state.showCorridor;
+    syncCeilingVisibility();
+  }
+  for (const cl of corridorLights) {
+    cl.light.intensity = state.showCorridor ? cl.baseIntensity : 0;
+  }
+  controls.maxDistance = state.showCorridor ? 75 : 42;
+  const btn = document.getElementById('btn-corridor');
+  if (btn) btn.classList.toggle('active', state.showCorridor);
+  const chk = document.getElementById('chk-corridor');
+  if (chk) chk.checked = state.showCorridor;
 }
 
 // ============================================================================
@@ -1784,6 +1827,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'h' || e.key === 'H') toggleHdbDims();
   else if (e.key === 'f' || e.key === 'F') toggleFloorplanOverlay();
   else if (e.key === 'o' || e.key === 'O') toggleCeiling();
+  else if (e.key === 'c' || e.key === 'C') toggleCorridor();
   else if (e.key === 'u' || e.key === 'U') cycleUnit();
   else if (e.key === 'Escape') {
     if (!document.getElementById('ref-modal').classList.contains('hidden')) {
@@ -1806,6 +1850,8 @@ document.getElementById('btn-aircon').addEventListener('click', () => toggleAirc
 document.getElementById('chk-aircon-focus').addEventListener('change', (e) => toggleAirconFocus(e.target.checked));
 document.getElementById('btn-ceiling').addEventListener('click', () => toggleCeiling());
 document.getElementById('chk-ceiling').addEventListener('change', (e) => toggleCeiling(e.target.checked));
+document.getElementById('btn-corridor').addEventListener('click', () => toggleCorridor());
+document.getElementById('chk-corridor').addEventListener('change', (e) => toggleCorridor(e.target.checked));
 document.getElementById('tool-banner-close').addEventListener('click', () => {
   if (state.airconFocus) toggleAirconFocus(false);
 });
@@ -2076,8 +2122,10 @@ function animate() {
     if (move.lengthSq() > 0) {
       move.normalize().multiplyScalar(speed * dt);
       perspCamera.position.add(move);
-      perspCamera.position.x = THREE.MathUtils.clamp(perspCamera.position.x, -3, 16);
-      perspCamera.position.z = THREE.MathUtils.clamp(perspCamera.position.z, -3, 13);
+      const maxX = state.showCorridor ? 27 : 16;
+      const maxZ = state.showCorridor ? 32 : 13;
+      perspCamera.position.x = THREE.MathUtils.clamp(perspCamera.position.x, -3, maxX);
+      perspCamera.position.z = THREE.MathUtils.clamp(perspCamera.position.z, -3, maxZ);
     }
 
     if (state.keys.has('KeyE')) setEyeHeight(state.eyeHeightMm + 600 * dt);

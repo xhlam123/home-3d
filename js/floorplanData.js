@@ -155,6 +155,19 @@ export const ROOMS = [
     walkPos: [4.95, 1.65, 7.35],
     walkLookAt: [4.95, 1.2, 8.70],
   },
+  {
+    id: 'corridor_common',
+    name: 'Common Corridor & Lift Lobby',
+    shortName: 'Corridor',
+    officialDimMm: 'Corridor & Lobby',
+    areaSqm: 68.0,
+    bounds: { x0: 6.95, z0: 7.92, x1: 20.85, z1: 21.75 },
+    center: [13.5, 14.2],
+    orbitPos: [14.5, 22.0, 34.0],
+    orbitTarget: [13.2, 0.8, 13.5],
+    walkPos: [10.03, 1.65, 9.65],
+    walkLookAt: [16.50, 1.35, 11.20],
+  },
 ];
 
 export const OFFICIAL_HDB_DIMENSIONS = [
@@ -212,5 +225,11 @@ export function detectRoomAt(x, z) {
   if (x >= 10.94 && x <= 12.75 && z >= 5.10 && z <= 7.95) return 'Household Shelter';
   if (x >= 9.24 && x < 10.94 && z >= 5.10 && z <= 7.95) return 'Foyer / Entrance';
   if (x >= 9.24 && x <= 12.75 && z >= 1.37 && z < 5.10) return 'Living / Dining';
+  if (x >= 12.75 && x <= 25.50 && z >= 0 && z <= 9.20) return 'Neighbour Unit (Shell)';
+  if (x >= 15.00 && x <= 20.90 && z >= 10.50 && z <= 19.70) return 'Lift Lobby';
+  if (x >= 9.55 && x <= 15.05 && z >= 13.45 && z <= 16.10) return 'Wash Area & Chutes';
+  if (x >= 8.55 && x <= 15.05 && z >= 10.55 && z <= 13.45) return 'Staircase';
+  if (x >= 6.95 && x <= 18.30 && ((z >= 7.92 && z <= 10.55) || (z >= 19.65 && z <= 21.75))) return 'Common Corridor';
+  if (x >= 3.65 && x <= 18.65 && z >= 21.65 && z <= 29.10) return 'Neighbour Unit (Shell)';
   return 'Exterior / Overview';
 }

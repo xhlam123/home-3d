@@ -23,6 +23,7 @@ This web application is a static, view-only 3D architectural showcase built to v
   - **Bedrooms & Living:** Master sliding & curved-corner wardrobes, integrated rounded vanity drawer, dual height-adjustable study desks, motorized-style curtains & tiltable blinds, Bomb Shelter concealed door & illuminated glass display niches, and tilt-out foyer shoe cabinet.
 - **Architectural Overlays:**
   - **Ceiling Toggle:** Switch the full HDB slab, coves, and soffits on or off at any time.
+  - **Common Corridor & Lift Lobby Toggle:** Step outside the main gate to explore the 1:1 common corridor, 3-lift lobby, staircase, wash area with refuse & recycling chutes, and neighbouring unit perimeter shells.
   - **System 4 Air-Con Focus:** X-ray view highlighting all 4 indoor fan coil units, the outdoor condenser on the 3 m² air-con ledge, boxed-up refrigerant trunking, and gravity condensate drains.
   - **HDB Dimensions & Reference Sheet:** Toggle official room measurements or inspect the 4-room layout sheet with pinch-to-zoom.
 
